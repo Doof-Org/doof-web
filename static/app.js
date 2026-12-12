@@ -56,7 +56,7 @@
   };
 
   const NOMBRE = 'Javier';
-  const VERSION = '2026.12.10-ee62cf8e2e';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
+  const VERSION = '2026.12.12-841d836818';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
   const MAX_MENSAJES = 200;
   const MAX_BYTES = 25 * 1024 * 1024;
   const ES_REMOTO = location.hostname.endsWith('.github.io');
@@ -3608,10 +3608,16 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
   const CLAVE_MODO_MINI = 'mini_doof_modo';
   const CLAVE_MODELO_XBOX = 'mini_doof_modelo_xbox';
   const MODELO_XBOX_DEFECTO = 'auto';
-  const MODELOS_XBOX_VALIDOS = new Set(['auto', 'granite42-3b', 'qwen25-coder-1.5b', 'qwen3-1.7b', 'gemma4-e2b']);
+  const MODELOS_XBOX_VALIDOS = new Set(['auto', 'granite42-3b', 'custom-qwen25-coder-3b', 'qwen25-coder-1.5b', 'qwen3-1.7b', 'gemma4-e2b']);
+  const esModeloXboxValido = (v) => {
+    if (!v || typeof v !== 'string') return false;
+    if (MODELOS_XBOX_VALIDOS.has(v)) return true;
+    const sel = document.getElementById('mini-modelo');
+    return !!sel && Array.from(sel.options).some((o) => o.value === v);
+  };
   const modeloXboxGuardado = () => {
     const g = leerGuardado(CLAVE_MODELO_XBOX);
-    return MODELOS_XBOX_VALIDOS.has(g) ? g : MODELO_XBOX_DEFECTO;
+    return esModeloXboxValido(g) ? g : MODELO_XBOX_DEFECTO;
   };
   const mini = { chat: null, chats: [], enVuelo: new Set(), menu: menuGuardadoMini(), menuAlDia: false, grupo: 'PC', confirmando: null, conexion: '', sinPc: false, relojAbrir: null, instalandoLocal: null, modo: leerGuardado(CLAVE_MODO_MINI) === 'xbox' ? 'xbox' : 'pi', modeloXbox: modeloXboxGuardado(), pdf: null, servicioPc: { activo: false, disponible: true, cargando: false, error: '', cargado: false } };
   const MINI_SE_PERDIO = 'Esta respuesta no llegó: la app se cerró mientras la Raspberry contestaba y ya no la guarda. Pregúntamelo otra vez.';
@@ -4601,7 +4607,7 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     });
     $('#mini-modelo')?.addEventListener('change', (e) => {
       const elegido = e.target.value;
-      mini.modeloXbox = MODELOS_XBOX_VALIDOS.has(elegido) ? elegido : MODELO_XBOX_DEFECTO;
+      mini.modeloXbox = esModeloXboxValido(elegido) ? elegido : MODELO_XBOX_DEFECTO;
       guardar(CLAVE_MODELO_XBOX, mini.modeloXbox);
     });
     $('#mini-pc-switch')?.addEventListener('click', alternarServicioPcMini);
