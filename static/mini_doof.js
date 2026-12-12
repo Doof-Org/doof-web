@@ -313,6 +313,7 @@
       return;     // el tema es público: lo que no abre con la llave no es de la Pi
     }
     if (typeof mensaje.n !== 'string') return;
+    if (propia.cancelados && propia.cancelados.has(mensaje.n)) return;
     const pendiente = propia.pendientes.get(mensaje.n) || huerfano(propia, mensaje.n);
     // Llega por los dos brokers. "k" numera cada parcial (14 nov 2026): sin él, todo parcial después del primero se
     // descartaba como repetido, y un dibujo viaja en varios trozos.
@@ -387,10 +388,38 @@
     });
   }
 
+  async function cancelar(n, chat) {
+    const propia = sesion;
+    if (!propia) return;
+    if (n) {
+      propia.cancelados = propia.cancelados || new Set();
+      propia.cancelados.add(n);
+      const pendiente = propia.pendientes.get(n);
+      if (pendiente) {
+        clearTimeout(pendiente.reloj);
+        propia.pendientes.delete(n);
+        const err = new Error('Cancelado.');
+        err.cancelado = true;
+        pendiente.fallar(err);
+      }
+      propia.huerfanos.delete(n);
+    }
+    try {
+      const listos = [...propia.brokers.values()].filter((b) => b.listo);
+      if (!listos.length) return;
+      const destino = /^[A-Za-z0-9]{8,64}$/.test(chat || '') ? chat : propia.id;
+      const peticion = { n: alfanumerico(16), ts: Math.floor(Date.now() / 1000), accion: 'cancelar', texto: n || '' };
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, propia.llave, texto.encode(JSON.stringify(peticion)));
+      const carga = JSON.stringify({ v: 1, iv: aB64(iv), ct: aB64(ct) });
+      listos.forEach((b) => b.publicar(`${propia.tema}/in/${destino}`, carga));
+    } catch (e) { /* mejor esfuerzo */ }
+  }
+
   escribir(SOBRE_CON_PIN, '');
 
   window.MiniDoof = {
-    instalada, instalar, abrir, abierta: () => !!sesion, pedir, cerrar, temaDe, dormir, despertar, escuchar, chats,
+    instalada, instalar, abrir, abierta: () => !!sesion, pedir, cancelar, cerrar, temaDe, dormir, despertar, escuchar, chats,
     alResponderTarde: (funcion) => { alResponderTarde = funcion; },
   };
 })();

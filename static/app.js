@@ -56,7 +56,7 @@
   };
 
   const NOMBRE = 'Javier';
-  const VERSION = '2026.12.12-841d836818';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
+  const VERSION = '2026.12.12-71d0f57d4b';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
   const MAX_MENSAJES = 200;
   const MAX_BYTES = 25 * 1024 * 1024;
   const ES_REMOTO = location.hostname.endsWith('.github.io');
@@ -293,6 +293,12 @@
     }
     // Con tiempo máximo: si la PC se apaga de golpe, una consulta abierta puede quedar colgada sin fallar nunca.
     const control = new AbortController();
+    const senalExterna = opciones.signal;
+    const alAbortar = () => control.abort();
+    if (senalExterna) {
+      if (senalExterna.aborted) control.abort();
+      else senalExterna.addEventListener('abort', alAbortar, { once: true });
+    }
     const reloj = setTimeout(() => control.abort(), tiempoMs);
     try {
       let r;
@@ -305,6 +311,11 @@
           headers: { ...(S.token ? { 'X-Doof-Token': S.token } : {}), ...(opciones.headers || {}) },
         });
       } catch (e) {
+        if (senalExterna?.aborted) {
+          const err = new Error('Cancelado.');
+          err.cancelado = true;
+          throw err;
+        }
         const err = new Error('sin conexión con la PC');
         err.sinRed = true;
         throw err;
@@ -325,6 +336,7 @@
       return datos;
     } finally {
       clearTimeout(reloj);
+      if (senalExterna) senalExterna.removeEventListener('abort', alAbortar);
     }
   }
 
@@ -354,6 +366,7 @@
       return await fetch(url, { cache: 'no-store', referrerPolicy: 'no-referrer', ...opciones, signal: control.signal });
     } finally {
       clearTimeout(reloj);
+      if (senalExterna) senalExterna.removeEventListener('abort', alAbortar);
     }
   }
 
@@ -3619,7 +3632,7 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     const g = leerGuardado(CLAVE_MODELO_XBOX);
     return esModeloXboxValido(g) ? g : MODELO_XBOX_DEFECTO;
   };
-  const mini = { chat: null, chats: [], enVuelo: new Set(), menu: menuGuardadoMini(), menuAlDia: false, grupo: 'PC', confirmando: null, conexion: '', sinPc: false, relojAbrir: null, instalandoLocal: null, modo: leerGuardado(CLAVE_MODO_MINI) === 'xbox' ? 'xbox' : 'pi', modeloXbox: modeloXboxGuardado(), pdf: null, servicioPc: { activo: false, disponible: true, cargando: false, error: '', cargado: false } };
+  const mini = { chat: null, chats: [], enVuelo: new Set(), cancelarActual: null, menu: menuGuardadoMini(), menuAlDia: false, grupo: 'PC', confirmando: null, conexion: '', sinPc: false, relojAbrir: null, instalandoLocal: null, modo: leerGuardado(CLAVE_MODO_MINI) === 'xbox' ? 'xbox' : 'pi', modeloXbox: modeloXboxGuardado(), pdf: null, servicioPc: { activo: false, disponible: true, cargando: false, error: '', cargado: false } };
   const MINI_SE_PERDIO = 'Esta respuesta no llegó: la app se cerró mientras la Raspberry contestaba y ya no la guarda. Pregúntamelo otra vez.';
   const miniOcupado = () => !!mini.chat && mini.chat.mensajes.some((m) => m.esperando);
   const idAlAzar = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -3628,10 +3641,54 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
   const pcCaida = () => S.conectado === false || !!S.pcFalla;
   const xboxMiniDisponible = () => window.MiniDoof.instalada() || !pcCaida();
   const modoXboxMiniActivo = () => xboxMiniDisponible() && (mini.modo === 'xbox' || !!mini.pdf);
+  const SVG_ENVIAR_MINI = '<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+  const SVG_CANCELAR_MINI = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></svg>';
   const actualizarEstadoBotonMini = () => {
     const envio = $('#mini-enviar');
-    if (envio) envio.disabled = miniOcupado() || (!$('#mini-entrada').value.trim() && !mini.pdf);
+    if (!envio) return;
+    const ocupado = miniOcupado();
+    if (ocupado) {
+      envio.disabled = false;
+      if (envio.dataset.modo !== 'cancelar') {
+        envio.dataset.modo = 'cancelar';
+        envio.setAttribute('aria-label', 'Cancelar');
+        envio.title = 'Cancelar respuesta';
+        envio.innerHTML = SVG_CANCELAR_MINI;
+      }
+    } else {
+      if (envio.dataset.modo === 'cancelar') {
+        envio.dataset.modo = 'enviar';
+        envio.setAttribute('aria-label', 'Enviar');
+        envio.title = 'Enviar';
+        envio.innerHTML = SVG_ENVIAR_MINI;
+      }
+      envio.disabled = !$('#mini-entrada').value.trim() && !mini.pdf;
+    }
   };
+  function cancelarRespuestaMini() {
+    const fn = mini.cancelarActual;
+    mini.cancelarActual = null;
+    if (fn) {
+      try { fn(); } catch (e) { /* ya cerrado */ }
+    }
+    if (mini.chat) {
+      let cambio = false;
+      for (const m of mini.chat.mensajes) {
+        if (m.esperando) {
+          if (m.n) {
+            mini.enVuelo.delete(m.n);
+            window.MiniDoof.cancelar?.(m.n, mini.chat.id);
+          }
+          Object.assign(m, { texto: '⏹️ Cancelado.', fallo: false, esperando: false });
+          cambio = true;
+        }
+      }
+      if (cambio) {
+        guardarChatMini(mini.chat);
+        pintarMini();
+      }
+    }
+  }
   const textoConexionMini = () => (modoXboxMiniActivo()
     ? (window.MiniDoof.instalada() ? 'Xbox vía Raspberry (xllama)' : 'Xbox directa (PC)')
     : (TEXTO_CONEXION_MINI[mini.conexion] || ''));
@@ -4014,6 +4071,10 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     guardarChatMini(chat);
     actualizarBarra();
     pintarMini();
+    const cancelarEsta = () => {
+      if (respuesta.n) window.MiniDoof.cancelar?.(respuesta.n, chat.id);
+    };
+    mini.cancelarActual = cancelarEsta;
     try {
       // Cada chat con su id: la Pi recuerda la charla por id, así que uno nuevo empieza de cero también allá.
       const final = await window.MiniDoof.pedir(accion, {
@@ -4025,8 +4086,14 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
       completarRespuestaMini(respuesta, final);
       ponerConexionMini('lista');
     } catch (e) {
-      Object.assign(respuesta, { texto: MINI_NO_RESPONDE, fallo: true, esperando: false });
-      ponerConexionMini('caida');
+      if (e?.cancelado) {
+        Object.assign(respuesta, { texto: '⏹️ Cancelado.', fallo: false, esperando: false });
+      } else {
+        Object.assign(respuesta, { texto: MINI_NO_RESPONDE, fallo: true, esperando: false });
+        ponerConexionMini('caida');
+      }
+    } finally {
+      if (mini.cancelarActual === cancelarEsta) mini.cancelarActual = null;
     }
     mini.enVuelo.delete(respuesta.n);
     guardarChatMini(chat);
@@ -4214,13 +4281,14 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     return (archivo.type || '').startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(archivo.name || '');
   }
 
-  async function transcribirImagenMini(archivo) {
+  async function transcribirImagenMini(archivo, signal) {
     const datos = new FormData();
     datos.append('archivo', archivo, archivo.name || 'foto.jpg');
     let d;
     try {
-      d = await api('/charlene/leer-imagen', { method: 'POST', body: datos }, 90000);
+      d = await api('/charlene/leer-imagen', { method: 'POST', body: datos, signal }, 90000);
     } catch (e) {
+      if (e?.cancelado) throw e;
       throw new Error(e?.message || 'Para leer fotos necesito la PC encendida (texto y PDF siguen funcionando sin PC).');
     }
     const texto = (d?.transcripcion || '').trim();
@@ -4243,6 +4311,14 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     actualizarBarra();
     pintarMini();
     let esperandoPi = false;
+    const control = new AbortController();
+    let cancelado = false;
+    const cancelarEsta = () => {
+      cancelado = true;
+      control.abort();
+      if (porPi) window.MiniDoof.cancelar?.(respuesta.n, chat.id);
+    };
+    mini.cancelarActual = cancelarEsta;
     try {
       if (porPi) {
         let promptFinal = texto;
@@ -4250,7 +4326,7 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
           if (esFoto) {
             respuesta.texto = 'Leyendo la foto con Doof (PC)…';
             if (mini.chat === chat) pintarMensajesMini();
-            const textoFoto = await transcribirImagenMini(archivo);
+            const textoFoto = await transcribirImagenMini(archivo, control.signal);
             const pedido = (texto || 'Resuelve directamente el ejercicio transcrito de la imagen de forma clara, completa y funcional:').trim();
             promptFinal = `${pedido}\n\n--- TRANSCRIPCIÓN DE IMAGEN (${archivo.name}) ---\n${textoFoto}`;
           } else {
@@ -4260,17 +4336,19 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
             const pedido = (texto || 'Resuelve directamente este documento con la solución completa en código funcional (sin repetir el enunciado ni dar rodeos):').trim();
             promptFinal = `${pedido}\n\n--- CONTENIDO DEL PDF (${archivo.name}) ---\n${textoPdf}`;
           }
+          if (cancelado) { const err = new Error('Cancelado.'); err.cancelado = true; throw err; }
           respuesta.texto = 'Enviando a Charlene (Xbox)…';
           if (mini.chat === chat) pintarMensajesMini();
         }
         esperandoPi = true;
         if (!window.MiniDoof.abierta()) await window.MiniDoof.abrir();
+        if (cancelado) { const err = new Error('Cancelado.'); err.cancelado = true; throw err; }
         const final = await window.MiniDoof.pedir('xllama', {
           texto: promptFinal,
           chat: chat.id,
           modelo: mini.modeloXbox,
-          alEnviar: (n) => { respuesta.n = n; mini.enVuelo.add(n); guardarChatMini(chat); },
-          alParcial: (m) => { respuesta.texto = m.texto || ''; if (mini.chat === chat) pintarMensajesMini(); },
+          alEnviar: (n) => { respuesta.n = n; mini.enVuelo.add(n); guardarChatMini(chat); if (cancelado) window.MiniDoof.cancelar?.(n, chat.id); },
+          alParcial: (m) => { if (!cancelado) { respuesta.texto = m.texto || ''; if (mini.chat === chat) pintarMensajesMini(); } },
         });
         completarRespuestaMini(respuesta, final);
         ponerConexionMini('lista');
@@ -4281,15 +4359,21 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
           datos.append('archivo', archivo, archivo.name);
           if (texto) datos.append('prompt', texto);
           if (mini.modeloXbox) datos.append('modelo', mini.modeloXbox);
-          d = await api('/xllama', { method: 'POST', body: datos }, 900000);
+          d = await api('/xllama', { method: 'POST', body: datos, signal: control.signal }, 900000);
         } else {
-          d = await api('/xllama', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: texto, modelo: mini.modeloXbox }) }, 900000);
+          d = await api('/xllama', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: texto, modelo: mini.modeloXbox }), signal: control.signal }, 900000);
         }
         completarRespuestaMini(respuesta, d);
       }
     } catch (e) {
-      Object.assign(respuesta, { texto: e.message || 'xllama no respondió.', fallo: true, esperando: false });
-      if (esperandoPi) ponerConexionMini('caida');
+      if (cancelado || e?.cancelado) {
+        Object.assign(respuesta, { texto: '⏹️ Cancelado.', fallo: false, esperando: false });
+      } else {
+        Object.assign(respuesta, { texto: e.message || 'xllama no respondió.', fallo: true, esperando: false });
+        if (esperandoPi) ponerConexionMini('caida');
+      }
+    } finally {
+      if (mini.cancelarActual === cancelarEsta) mini.cancelarActual = null;
     }
     mini.enVuelo.delete(respuesta.n);
     guardarChatMini(chat);
@@ -4298,10 +4382,14 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
 
   function enviarAMini(e) {
     e.preventDefault();
+    if (miniOcupado()) {
+      cancelarRespuestaMini();
+      return;
+    }
     const campo = $('#mini-entrada');
     const texto = campo.value.trim();
     const archivo = mini.pdf;
-    if ((!texto && !archivo) || miniOcupado()) return;
+    if (!texto && !archivo) return;
     campo.value = '';
     if (modoXboxMiniActivo()) {
       mini.pdf = null;
