@@ -19,6 +19,7 @@
     esperando: false,
     desde: 0,
     herramienta: '',
+    pensarFondo: false,
     conectado: null,          // null = todavía no sé, true/false = cómo le fue a la última consulta
     salud: null,
     soloLectura: false,
@@ -56,7 +57,7 @@
   };
 
   const NOMBRE = 'Javier';
-  const VERSION = '2026.12.13-eabaed77f2';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
+  const VERSION = '2026.12.13-f36c2331a7';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
   const MAX_MENSAJES = 200;
   const MAX_BYTES = 25 * 1024 * 1024;
   const ES_REMOTO = location.hostname.endsWith('.github.io');
@@ -121,6 +122,7 @@
     analizar_archivo: 'mirando el archivo',
     declarar_evento_academico: 'anotando la fecha',
     buscar_en_web: 'buscando en internet',
+    pensar: 'pensando a fondo',
   };
 
   const ICONOS = {
@@ -5250,6 +5252,17 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     $('#btn-abajo').hidden = !lejos;
   }
 
+  function fijarPensarFondo(activo) {
+    S.pensarFondo = !!activo;
+    const btn = $('#btn-pensar');
+    if (btn) {
+      btn.classList.toggle('activo', S.pensarFondo);
+      btn.setAttribute('aria-pressed', S.pensarFondo ? 'true' : 'false');
+    }
+    const entrada = $('#entrada');
+    if (entrada) entrada.placeholder = S.pensarFondo ? 'Pregunta a fondo para Doof…' : 'Escríbele a Doof…';
+  }
+
   // ---------------------------------------------------------------- enviar
   async function enviarTexto(texto) {
     texto = (texto || '').trim();
@@ -5266,12 +5279,18 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
       return;
     }
 
+    const usarFondo = S.pensarFondo;
+    if (usarFondo) {
+      fijarPensarFondo(false);  // un solo disparo: nunca queda prendido por olvido en el resto del chat
+      if (!/^\/pensar\b/i.test(texto)) texto = '/pensar ' + texto;
+    }
+
     limpiarEntrada();
     const optimista = normalizarMensaje({ rol: 'usuario', texto, pendiente: true });
     S.mensajes.push(optimista);
     S.esperando = true;
     S.desde = Date.now();
-    S.herramienta = '';
+    S.herramienta = /^\/pensar\b/i.test(texto) ? 'pensar' : '';
     irAChat();
     pintarMensajes();
     alFinal(false);
@@ -5979,6 +5998,10 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     $('#btn-nueva').addEventListener('click', () => nuevaConversacion());
     $('#btn-nueva-lectura').addEventListener('click', () => nuevaConversacion());
     $('#btn-adjuntar').addEventListener('click', () => abrirHoja('hoja-adjuntar'));
+    $('#btn-pensar')?.addEventListener('click', () => {
+      fijarPensarFondo(!S.pensarFondo);
+      $('#entrada')?.focus();
+    });
     $('#pendiente-quitar').addEventListener('click', quitarAdjunto);
     $('#entrar').addEventListener('click', entrar);
     $('#token').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });

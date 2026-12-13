@@ -583,6 +583,7 @@ body[data-vista="inicio"] .barra-centro { padding-left: 14px; }
 }
 .icono-caja svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .icono-caja:active { background: var(--superficie-2); }
+.btn-pensar.activo { background: var(--acento-suave); color: var(--acento); }
 .enviar {
   display: grid;
   place-items: center;
