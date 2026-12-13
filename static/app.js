@@ -56,7 +56,7 @@
   };
 
   const NOMBRE = 'Javier';
-  const VERSION = '2026.12.12-71d0f57d4b';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
+  const VERSION = '2026.12.13-eabaed77f2';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
   const MAX_MENSAJES = 200;
   const MAX_BYTES = 25 * 1024 * 1024;
   const ES_REMOTO = location.hostname.endsWith('.github.io');
@@ -366,7 +366,6 @@
       return await fetch(url, { cache: 'no-store', referrerPolicy: 'no-referrer', ...opciones, signal: control.signal });
     } finally {
       clearTimeout(reloj);
-      if (senalExterna) senalExterna.removeEventListener('abort', alAbortar);
     }
   }
 
@@ -4353,15 +4352,27 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
         completarRespuestaMini(respuesta, final);
         ponerConexionMini('lista');
       } else {
+        const historialPrevio = chat.mensajes
+          .slice(0, -2)
+          .filter((m) => m && !m.fallo && !m.esperando && (m.texto || '').trim())
+          .slice(-6)
+          .map((m) => ({
+            role: m.rol === 'usuario' ? 'user' : 'assistant',
+            content: String(m.texto || '').slice(0, 1200),
+          }));
         let d;
         if (archivo) {
           const datos = new FormData();
           datos.append('archivo', archivo, archivo.name);
           if (texto) datos.append('prompt', texto);
           if (mini.modeloXbox) datos.append('modelo', mini.modeloXbox);
+          if (chat.id) datos.append('conv_id', chat.id);
+          if (historialPrevio.length) datos.append('historial', JSON.stringify(historialPrevio));
           d = await api('/xllama', { method: 'POST', body: datos, signal: control.signal }, 900000);
         } else {
-          d = await api('/xllama', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: texto, modelo: mini.modeloXbox }), signal: control.signal }, 900000);
+          const payload = { prompt: texto, modelo: mini.modeloXbox, conv_id: chat.id };
+          if (historialPrevio.length) payload.historial = historialPrevio;
+          d = await api('/xllama', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: control.signal }, 900000);
         }
         completarRespuestaMini(respuesta, d);
       }
