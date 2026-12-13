@@ -1305,8 +1305,9 @@ body[data-vista="luz"] #compositor, body[data-vista="pc"] #compositor, body[data
 .md > :first-child { margin-top: 0; }
 .md > :last-child { margin-bottom: 0; }
 .md-parrafo { margin: 10px 0 0; }
-.md-titulo { margin: 16px 0 4px; font-weight: 700; line-height: 1.3; }
-.md-titulo.n1 { font-size: 17px; } .md-titulo.n2 { font-size: 15.5px; } .md-titulo.n3 { font-size: 14.5px; color: var(--muted); }
+.md strong { font-weight: 650; color: var(--texto); }
+.md-titulo { margin: 18px 0 6px; font-weight: 700; line-height: 1.3; color: var(--texto); }
+.md-titulo.n1 { font-size: 17px; } .md-titulo.n2 { font-size: 15.5px; } .md-titulo.n3 { font-size: 14.5px; color: var(--texto-2); }
 .md-lista { margin: 6px 0 0; padding-left: 20px; }
 .md-lista li { margin: 4px 0; }
 .md code { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-size: .88em; padding: 1.5px 6px; border-radius: 5px; background: rgba(127,127,127,.2); }

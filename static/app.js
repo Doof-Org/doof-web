@@ -57,7 +57,7 @@
   };
 
   const NOMBRE = 'Javier';
-  const VERSION = '2026.12.13-f36c2331a7';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
+  const VERSION = '2026.12.13-ccadfff145';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
   const MAX_MENSAJES = 200;
   const MAX_BYTES = 25 * 1024 * 1024;
   const ES_REMOTO = location.hostname.endsWith('.github.io');
@@ -5033,7 +5033,7 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
       }
     }
     if (S.mensajes.length > MAX_MENSAJES) S.mensajes = S.mensajes.slice(-MAX_MENSAJES);
-    pintarMensajes();
+    pintarMensajes({ alInicioRespuesta: m.rol === 'bot' });
     programarRefrescoConversaciones();
   }
 
@@ -5204,7 +5204,7 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     return caja;
   }
 
-  function pintarMensajes() {
+  function pintarMensajes(opciones = {}) {
     const caja = $('#mensajes');
     const abajo = caja.scrollHeight - caja.scrollTop - caja.clientHeight < 90;
     caja.textContent = '';
@@ -5223,9 +5223,12 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     }
 
     let ultimoBot = -1;
+    let nodoUltimoBot = null;
     S.mensajes.forEach((m, i) => { if (m.rol === 'bot') ultimoBot = i; });
     S.mensajes.forEach((m, i) => {
-      caja.appendChild(nodoMensaje(m, i === ultimoBot && !S.soloLectura));
+      const nodo = nodoMensaje(m, i === ultimoBot && !S.soloLectura);
+      if (i === ultimoBot) nodoUltimoBot = nodo;
+      caja.appendChild(nodo);
     });
 
     if (S.esperando && !S.soloLectura) {
@@ -5237,7 +5240,15 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
       clearInterval(intervaloPensando);
     }
 
-    if (abajo) alFinal(false);
+    if (abajo) {
+      if (opciones.alInicioRespuesta && nodoUltimoBot && !S.esperando && ultimoBot === S.mensajes.length - 1) {
+        // Quedar al inicio de la respuesta nueva (si es corta, el tope del scroll la deja abajo junto a la pregunta).
+        const top = Math.max(0, nodoUltimoBot.getBoundingClientRect().top - caja.getBoundingClientRect().top + caja.scrollTop - 14);
+        caja.scrollTo({ top, behavior: 'auto' });
+      } else {
+        alFinal(false);
+      }
+    }
     actualizarBotonAbajo();
   }
 
