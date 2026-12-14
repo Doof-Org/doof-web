@@ -23,8 +23,7 @@
     conectado: null,          // null = todavía no sé, true/false = cómo le fue a la última consulta
     salud: null,
     soloLectura: false,
-    adjunto: null,
-    adjuntoUrl: null,
+    adjuntos: [],
     cargado: false,
     token: '',
     base: '',                 // dirección del puente; vacía si la app se abre desde el propio puente
@@ -57,7 +56,7 @@
   };
 
   const NOMBRE = 'Javier';
-  const VERSION = '2026.12.13-c0e8cb4fb1';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
+  const VERSION = '2026.12.14-d2fc5a99d3';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
   const MAX_MENSAJES = 200;
   const MAX_BYTES = 25 * 1024 * 1024;
   const ES_REMOTO = location.hostname.endsWith('.github.io');
@@ -3633,7 +3632,7 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     const g = leerGuardado(CLAVE_MODELO_XBOX);
     return esModeloXboxValido(g) ? g : MODELO_XBOX_DEFECTO;
   };
-  const mini = { chat: null, chats: [], enVuelo: new Set(), cancelarActual: null, menu: menuGuardadoMini(), menuAlDia: false, grupo: 'PC', confirmando: null, conexion: '', sinPc: false, relojAbrir: null, instalandoLocal: null, modo: leerGuardado(CLAVE_MODO_MINI) === 'xbox' ? 'xbox' : 'pi', modeloXbox: modeloXboxGuardado(), pdf: null, servicioPc: { activo: false, disponible: true, cargando: false, error: '', cargado: false } };
+  const mini = { chat: null, chats: [], enVuelo: new Set(), cancelarActual: null, menu: menuGuardadoMini(), menuAlDia: false, grupo: 'PC', confirmando: null, conexion: '', sinPc: false, relojAbrir: null, instalandoLocal: null, modo: leerGuardado(CLAVE_MODO_MINI) === 'xbox' ? 'xbox' : 'pi', modeloXbox: modeloXboxGuardado(), adjuntos: [], servicioPc: { activo: false, disponible: true, cargando: false, error: '', cargado: false } };
   const MINI_SE_PERDIO = 'Esta respuesta no llegó: la app se cerró mientras la Raspberry contestaba y ya no la guarda. Pregúntamelo otra vez.';
   const miniOcupado = () => !!mini.chat && mini.chat.mensajes.some((m) => m.esperando);
   const idAlAzar = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -3641,7 +3640,7 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
 
   const pcCaida = () => S.conectado === false || !!S.pcFalla;
   const xboxMiniDisponible = () => window.MiniDoof.instalada() || !pcCaida();
-  const modoXboxMiniActivo = () => xboxMiniDisponible() && (mini.modo === 'xbox' || !!mini.pdf);
+  const modoXboxMiniActivo = () => xboxMiniDisponible() && (mini.modo === 'xbox' || mini.adjuntos.length > 0);
   const SVG_ENVIAR_MINI = '<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
   const SVG_CANCELAR_MINI = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></svg>';
   const actualizarEstadoBotonMini = () => {
@@ -3663,7 +3662,7 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
         envio.title = 'Enviar';
         envio.innerHTML = SVG_ENVIAR_MINI;
       }
-      envio.disabled = !$('#mini-entrada').value.trim() && !mini.pdf;
+      envio.disabled = !$('#mini-entrada').value.trim() && !mini.adjuntos.length;
     }
   };
   function cancelarRespuestaMini() {
@@ -4188,16 +4187,46 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     actualizarUiServicioPc();
     if ($('#mini-adjuntar')) $('#mini-adjuntar').hidden = !xboxDisponible;
     if ($('#mini-pendiente')) {
-      $('#mini-pendiente').hidden = !mini.pdf;
-      if (mini.pdf) {
-        const icono = esImagenMini(mini.pdf) ? '🖼️ ' : '📄 ';
-        $('#mini-pendiente-nombre').textContent = icono + mini.pdf.name;
+      const hay = mini.adjuntos.length > 0;
+      $('#mini-pendiente').hidden = !hay;
+      const lista = $('#mini-pendiente-lista');
+      if (lista) {
+        lista.textContent = '';
+        lista.classList.toggle('multiple', mini.adjuntos.length > 1);
+        mini.adjuntos.forEach((item, idx) => {
+          const fila = document.createElement('div');
+          fila.className = 'mini-pendiente-item';
+          if (item.url) {
+            const img = document.createElement('img');
+            img.className = 'mini-pendiente-thumb';
+            img.src = item.url;
+            img.alt = item.archivo.name;
+            fila.appendChild(img);
+          }
+          const nombre = document.createElement('span');
+          nombre.className = 'mini-pendiente-nombre';
+          const icono = esImagenMini(item.archivo) ? '🖼️ ' : '📄 ';
+          nombre.textContent = (item.url ? '' : icono) + item.archivo.name;
+          nombre.title = item.archivo.name;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'icono chico mini-pendiente-item-quitar';
+          btn.setAttribute('aria-label', 'Quitar ' + item.archivo.name);
+          btn.textContent = '✕';
+          btn.addEventListener('click', () => quitarAdjuntoMini(idx));
+          fila.append(nombre, btn);
+          lista.appendChild(fila);
+        });
       }
     }
     formulario.hidden = !window.MiniDoof.instalada() && !xboxDisponible;
     $('#mini-entrada').maxLength = xboxActivo ? 8000 : MAX_TEXTO_MINI;
     $('#mini-entrada').placeholder = xboxActivo
-      ? (mini.pdf ? (esImagenMini(mini.pdf) ? 'Instrucción para la foto (opcional)…' : 'Instrucción para el PDF (opcional)…') : 'Pide un algoritmo o adjunta PDF/foto…')
+      ? (mini.adjuntos.length > 1
+        ? `Instrucción para los ${mini.adjuntos.length} archivos (opcional)…`
+        : mini.adjuntos.length === 1
+          ? (esImagenMini(mini.adjuntos[0].archivo) ? 'Instrucción para la foto (opcional)…' : 'Instrucción para el PDF (opcional)…')
+          : 'Pide un algoritmo o adjunta PDF/fotos…')
       : 'Escríbele a Charlene…';
     actualizarEstadoBotonMini();
     if (xboxActivo) {
@@ -4297,10 +4326,82 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     return texto;
   }
 
-  async function preguntarAXboxMini(texto, archivo) {
-    const esFoto = esImagenMini(archivo);
-    const icono = esFoto ? '🖼️' : '📄';
-    const titulo = archivo ? (texto ? `${icono} ${archivo.name}\n${texto}` : `${icono} ${archivo.name}`) : texto;
+  function agregarAdjuntosMini(entrada) {
+    const lista = Array.isArray(entrada) ? entrada : entrada ? [entrada] : [];
+    let agregados = 0;
+    for (const archivo of lista) {
+      if (!archivo) continue;
+      if (!/\.pdf$/i.test(archivo.name) && !esImagenMini(archivo)) {
+        avisar('Solo se aceptan archivos PDF o fotos aquí.');
+        continue;
+      }
+      if (archivo.size > MAX_BYTES) {
+        avisar(`"${archivo.name}" pasa de 25 MB.`);
+        continue;
+      }
+      mini.adjuntos.push({
+        archivo,
+        url: esImagenMini(archivo) ? URL.createObjectURL(archivo) : null,
+      });
+      agregados++;
+    }
+    if (!agregados) return;
+    mini.modo = 'xbox';
+    guardar(CLAVE_MODO_MINI, 'xbox');
+    pintarAccionesMini();
+    actualizarEstado();
+  }
+
+  function quitarAdjuntoMini(indice) {
+    if (typeof indice === 'number') {
+      const [borrado] = mini.adjuntos.splice(indice, 1);
+      if (borrado?.url) URL.revokeObjectURL(borrado.url);
+    } else {
+      for (const item of mini.adjuntos) {
+        if (item.url) URL.revokeObjectURL(item.url);
+      }
+      mini.adjuntos = [];
+    }
+    pintarAccionesMini();
+  }
+
+  async function construirPromptArchivosMini(texto, archivos, respuesta, chat, signal, estaCancelado) {
+    const secciones = [];
+    const total = archivos.length;
+    const soloFotos = archivos.every((a) => esImagenMini(a));
+    for (let i = 0; i < total; i++) {
+      const archivo = archivos[i];
+      if (estaCancelado()) { const err = new Error('Cancelado.'); err.cancelado = true; throw err; }
+      if (esImagenMini(archivo)) {
+        respuesta.texto = total > 1
+          ? `Leyendo foto ${i + 1} de ${total} con Doof (PC)…`
+          : 'Leyendo la foto con Doof (PC)…';
+        if (mini.chat === chat) pintarMensajesMini();
+        const textoFoto = await transcribirImagenMini(archivo, signal);
+        const etiqueta = total > 1 ? `TRANSCRIPCIÓN DE IMAGEN ${i + 1} (${archivo.name})` : `TRANSCRIPCIÓN DE IMAGEN (${archivo.name})`;
+        secciones.push(`--- ${etiqueta} ---\n${textoFoto}`);
+      } else {
+        respuesta.texto = total > 1
+          ? `Leyendo PDF ${i + 1} de ${total} en el teléfono…`
+          : 'Leyendo el PDF en el teléfono';
+        if (mini.chat === chat) pintarMensajesMini();
+        const textoPdf = await extraerTextoPdfMini(archivo);
+        secciones.push(`--- CONTENIDO DEL PDF (${archivo.name}) ---\n${textoPdf}`);
+      }
+    }
+    const defecto = soloFotos
+      ? (total > 1
+        ? 'Resuelve directamente los ejercicios transcritos de las imágenes de forma clara, completa y funcional:'
+        : 'Resuelve directamente el ejercicio transcrito de la imagen de forma clara, completa y funcional:')
+      : 'Resuelve directamente este documento con la solución completa en código funcional (sin repetir el enunciado ni dar rodeos):';
+    const pedido = (texto || defecto).trim();
+    return `${pedido}\n\n${secciones.join('\n\n')}`;
+  }
+
+  async function preguntarAXboxMini(texto, archivosEntrada) {
+    const archivos = Array.isArray(archivosEntrada) ? archivosEntrada.filter(Boolean) : (archivosEntrada ? [archivosEntrada] : []);
+    const encabezadoArchivos = archivos.map((a) => `${esImagenMini(a) ? '🖼️' : '📄'} ${a.name}`).join(' · ');
+    const titulo = encabezadoArchivos ? (texto ? `${encabezadoArchivos}\n${texto}` : encabezadoArchivos) : texto;
     if (!mini.chat) usarChatMini({ id: idAlAzar(), titulo: titulo.slice(0, 60), creado: new Date().toISOString(), mensajes: [] });
     const chat = mini.chat;
     const porPi = window.MiniDoof.instalada();
@@ -4323,20 +4424,8 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     try {
       if (porPi) {
         let promptFinal = texto;
-        if (archivo) {
-          if (esFoto) {
-            respuesta.texto = 'Leyendo la foto con Doof (PC)…';
-            if (mini.chat === chat) pintarMensajesMini();
-            const textoFoto = await transcribirImagenMini(archivo, control.signal);
-            const pedido = (texto || 'Resuelve directamente el ejercicio transcrito de la imagen de forma clara, completa y funcional:').trim();
-            promptFinal = `${pedido}\n\n--- TRANSCRIPCIÓN DE IMAGEN (${archivo.name}) ---\n${textoFoto}`;
-          } else {
-            respuesta.texto = 'Leyendo el PDF en el teléfono';
-            if (mini.chat === chat) pintarMensajesMini();
-            const textoPdf = await extraerTextoPdfMini(archivo);
-            const pedido = (texto || 'Resuelve directamente este documento con la solución completa en código funcional (sin repetir el enunciado ni dar rodeos):').trim();
-            promptFinal = `${pedido}\n\n--- CONTENIDO DEL PDF (${archivo.name}) ---\n${textoPdf}`;
-          }
+        if (archivos.length) {
+          promptFinal = await construirPromptArchivosMini(texto, archivos, respuesta, chat, control.signal, () => cancelado);
           if (cancelado) { const err = new Error('Cancelado.'); err.cancelado = true; throw err; }
           respuesta.texto = 'Enviando a Charlene (Xbox)…';
           if (mini.chat === chat) pintarMensajesMini();
@@ -4363,7 +4452,8 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
             content: String(m.texto || '').slice(0, 1200),
           }));
         let d;
-        if (archivo) {
+        if (archivos.length === 1) {
+          const archivo = archivos[0];
           const datos = new FormData();
           datos.append('archivo', archivo, archivo.name);
           if (texto) datos.append('prompt', texto);
@@ -4372,7 +4462,14 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
           if (historialPrevio.length) datos.append('historial', JSON.stringify(historialPrevio));
           d = await api('/xllama', { method: 'POST', body: datos, signal: control.signal }, 900000);
         } else {
-          const payload = { prompt: texto, modelo: mini.modeloXbox, conv_id: chat.id };
+          let promptFinal = texto;
+          if (archivos.length > 1) {
+            promptFinal = await construirPromptArchivosMini(texto, archivos, respuesta, chat, control.signal, () => cancelado);
+            if (cancelado) { const err = new Error('Cancelado.'); err.cancelado = true; throw err; }
+            respuesta.texto = 'Preguntándole a la Xbox (xllama)…';
+            if (mini.chat === chat) pintarMensajesMini();
+          }
+          const payload = { prompt: promptFinal, modelo: mini.modeloXbox, conv_id: chat.id };
           if (historialPrevio.length) payload.historial = historialPrevio;
           d = await api('/xllama', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: control.signal }, 900000);
         }
@@ -4401,12 +4498,12 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     }
     const campo = $('#mini-entrada');
     const texto = campo.value.trim();
-    const archivo = mini.pdf;
-    if (!texto && !archivo) return;
+    const archivos = mini.adjuntos.map((x) => x.archivo);
+    if (!texto && !archivos.length) return;
     campo.value = '';
     if (modoXboxMiniActivo()) {
-      mini.pdf = null;
-      preguntarAXboxMini(texto, archivo);
+      quitarAdjuntoMini();
+      preguntarAXboxMini(texto, archivos);
       return;
     }
     preguntarAMini('charla', texto, texto);
@@ -4678,7 +4775,7 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     $('#mini-entrada').maxLength = modoXboxMiniActivo() ? 8000 : MAX_TEXTO_MINI;
     const fijarModoMini = (modo) => {
       mini.modo = modo;
-      if (modo === 'pi') mini.pdf = null;
+      if (modo === 'pi') quitarAdjuntoMini();
       guardar(CLAVE_MODO_MINI, modo);
       pintarAccionesMini();
       actualizarEstado();
@@ -4688,23 +4785,10 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     $('#mini-modo-xbox')?.addEventListener('click', () => fijarModoMini('xbox'));
     $('#mini-adjuntar')?.addEventListener('click', () => $('#mini-archivo')?.click());
     $('#mini-archivo')?.addEventListener('change', (e) => {
-      const archivo = e.target.files?.[0];
+      const archivos = Array.from(e.target.files || []);
       e.target.value = '';
-      if (!archivo) return;
-      if (!/\.pdf$/i.test(archivo.name) && !esImagenMini(archivo)) {
-        avisar('Solo se aceptan archivos PDF o fotos aquí.');
-        return;
-      }
-      if (archivo.size > MAX_BYTES) { avisar('Ese archivo pasa de 25 MB.'); return; }
-      mini.pdf = archivo;
-      mini.modo = 'xbox';
-      guardar(CLAVE_MODO_MINI, 'xbox');
-      pintarAccionesMini();
-      actualizarEstado();
-    });
-    $('#mini-pendiente-quitar')?.addEventListener('click', () => {
-      mini.pdf = null;
-      pintarAccionesMini();
+      if (!archivos.length) return;
+      agregarAdjuntosMini(archivos);
     });
     $('#mini-modelo')?.addEventListener('change', (e) => {
       const elegido = e.target.value;
@@ -5285,16 +5369,21 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
   // ---------------------------------------------------------------- enviar
   async function enviarTexto(texto) {
     texto = (texto || '').trim();
-    if (!texto && !S.adjunto) return;
+    if (!texto && !S.adjuntos.length) return;
 
     if (S.soloLectura) await nuevaConversacion(false);
 
-    if (S.adjunto) {
-      const archivo = S.adjunto;
+    if (S.adjuntos.length) {
+      const archivos = S.adjuntos.map((x) => x.archivo);
       const caption = texto;
       limpiarEntrada();
-      quitarAdjunto();          // si no, la barra queda pegada y el próximo envío manda el archivo otra vez
-      await subirArchivo(archivo, caption);
+      quitarAdjunto();          // si no, la barra queda pegada y el próximo envío manda los archivos otra vez
+      for (let i = 0; i < archivos.length; i++) {
+        const cap = archivos.length === 1
+          ? caption
+          : (i === 0 ? (caption ? `[1/${archivos.length}] ${caption}` : `[1/${archivos.length}]`) : `[${i + 1}/${archivos.length}]`);
+        await subirArchivo(archivos[i], cap);
+      }
       return;
     }
 
@@ -5383,43 +5472,89 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     const entrada = $('#entrada');
     entrada.style.height = 'auto';
     entrada.style.height = Math.min(entrada.scrollHeight, 132) + 'px';
-    $('#btn-enviar').disabled = !entrada.value.trim() && !S.adjunto;
+    $('#btn-enviar').disabled = !entrada.value.trim() && !S.adjuntos.length;
   }
 
   // ---------------------------------------------------------------- adjuntos
-  function prepararAdjunto(archivo) {
-    if (!archivo) return;
-    if (archivo.size > MAX_BYTES) {
-      avisar('Ese archivo pasa de 25 MB');
-      return;
+  function prepararAdjunto(entrada) {
+    const lista = Array.isArray(entrada) ? entrada : entrada ? [entrada] : [];
+    let agregados = 0;
+    for (const archivo of lista) {
+      if (!archivo) continue;
+      if (archivo.size > MAX_BYTES) {
+        avisar(`"${archivo.name}" pasa de 25 MB`);
+        continue;
+      }
+      S.adjuntos.push({
+        archivo,
+        url: archivo.type.startsWith('image/') ? URL.createObjectURL(archivo) : null,
+      });
+      agregados++;
     }
-    quitarAdjunto();
-    S.adjunto = archivo;
-    const mini = $('#pendiente-mini');
-    mini.textContent = '';
-    if (archivo.type.startsWith('image/')) {
-      S.adjuntoUrl = URL.createObjectURL(archivo);
-      const img = document.createElement('img');
-      img.src = S.adjuntoUrl;
-      img.alt = archivo.name;
-      mini.appendChild(img);
-    } else {
-      mini.innerHTML = /\.pdf$/i.test(archivo.name) ? ICONOS.pdf : ICONOS.archivo;
-    }
-    $('#pendiente-nombre').textContent = archivo.name;
-    $('#pendiente-peso').textContent = pesoLegible(archivo.size) + ' · escribe algo si quieres';
-    $('#pendiente').hidden = false;
+    if (!agregados) return;
+    pintarPendientes();
     ajustarEntrada();
     cerrarHojas();
     $('#entrada').focus();
   }
 
-  function quitarAdjunto() {
-    if (S.adjuntoUrl) URL.revokeObjectURL(S.adjuntoUrl);
-    S.adjuntoUrl = null;
-    S.adjunto = null;
-    $('#pendiente').hidden = true;
-    $('#pendiente-mini').textContent = '';
+  function pintarPendientes() {
+    const caja = $('#pendiente');
+    const lista = $('#pendiente-lista');
+    if (!caja || !lista) return;
+    lista.textContent = '';
+    if (!S.adjuntos.length) {
+      caja.hidden = true;
+      return;
+    }
+    const varios = S.adjuntos.length > 1;
+    lista.classList.toggle('multiple', varios);
+    S.adjuntos.forEach((item, idx) => {
+      const fila = document.createElement('div');
+      fila.className = 'pendiente-item';
+      const mini = document.createElement('div');
+      mini.className = 'pendiente-mini';
+      if (item.url) {
+        const img = document.createElement('img');
+        img.src = item.url;
+        img.alt = item.archivo.name;
+        mini.appendChild(img);
+      } else {
+        mini.innerHTML = /\.pdf$/i.test(item.archivo.name) ? ICONOS.pdf : ICONOS.archivo;
+      }
+      const datos = document.createElement('div');
+      datos.className = 'pendiente-datos';
+      const nombre = document.createElement('b');
+      nombre.textContent = item.archivo.name;
+      nombre.title = item.archivo.name;
+      const peso = document.createElement('small');
+      peso.textContent = varios
+        ? pesoLegible(item.archivo.size)
+        : pesoLegible(item.archivo.size) + ' · escribe algo si quieres';
+      datos.append(nombre, peso);
+      const quitar = document.createElement('button');
+      quitar.type = 'button';
+      quitar.className = 'icono chico pendiente-item-quitar';
+      quitar.setAttribute('aria-label', 'Quitar ' + item.archivo.name);
+      quitar.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+      quitar.addEventListener('click', () => quitarAdjunto(idx));
+      fila.append(mini, datos, quitar);
+      lista.appendChild(fila);
+    });
+    caja.hidden = false;
+  }
+
+  function quitarAdjunto(indice) {
+    if (typeof indice === 'number') {
+      const [borrado] = S.adjuntos.splice(indice, 1);
+      if (borrado?.url) URL.revokeObjectURL(borrado.url);
+    } else {
+      for (const item of S.adjuntos) {
+        if (item.url) URL.revokeObjectURL(item.url);
+      }
+      S.adjuntos = [];
+    }
+    pintarPendientes();
     ajustarEntrada();
   }
 
@@ -6021,7 +6156,6 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
       fijarPensarFondo(!S.pensarFondo);
       $('#entrada')?.focus();
     });
-    $('#pendiente-quitar').addEventListener('click', quitarAdjunto);
     $('#entrar').addEventListener('click', entrar);
     $('#token').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });
 
@@ -6047,9 +6181,9 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     }));
     for (const id of ['#archivo-camara', '#archivo-galeria', '#archivo-general']) {
       $(id).addEventListener('change', (e) => {
-        const archivo = e.target.files?.[0];
+        const archivos = Array.from(e.target.files || []);
         e.target.value = '';
-        prepararAdjunto(archivo);
+        prepararAdjunto(archivos);
       });
     }
 
@@ -6107,17 +6241,25 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     pintarAvisos();
 
     document.addEventListener('paste', (e) => {
-      const item = Array.from(e.clipboardData?.items || []).find(i => i.kind === 'file');
-      if (item) {
-        const archivo = item.getAsFile();
-        if (archivo) { e.preventDefault(); prepararAdjunto(archivo); }
+      const archivos = Array.from(e.clipboardData?.items || [])
+        .filter((i) => i.kind === 'file')
+        .map((i) => i.getAsFile())
+        .filter(Boolean);
+      if (archivos.length) {
+        e.preventDefault();
+        if (S.vista === 'mini' && xboxMiniDisponible()) agregarAdjuntosMini(archivos);
+        else prepararAdjunto(archivos);
       }
     });
 
     document.addEventListener('dragover', (e) => e.preventDefault());
     document.addEventListener('drop', (e) => {
-      const archivo = e.dataTransfer?.files?.[0];
-      if (archivo) { e.preventDefault(); prepararAdjunto(archivo); }
+      const archivos = Array.from(e.dataTransfer?.files || []);
+      if (archivos.length) {
+        e.preventDefault();
+        if (S.vista === 'mini' && xboxMiniDisponible()) agregarAdjuntosMini(archivos);
+        else prepararAdjunto(archivos);
+      }
     });
 
     iniciarMini();

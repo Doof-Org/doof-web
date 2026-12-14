@@ -16,8 +16,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="static/iconos/ojo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="static/iconos/icono-192.png">
-  <link rel="stylesheet" href="static/app.css?v=c0e8cb4fb1">
-  <link rel="stylesheet" href="static/radio.css?v=c0e8cb4fb1">
+  <link rel="stylesheet" href="static/app.css?v=d2fc5a99d3">
+  <link rel="stylesheet" href="static/radio.css?v=d2fc5a99d3">
 </head>
 <body>
 
@@ -312,14 +312,13 @@
           </select>
         </div>
         <div id="mini-pendiente" class="mini-pendiente" hidden>
-          <span id="mini-pendiente-nombre"></span>
-          <button type="button" id="mini-pendiente-quitar" class="icono chico" aria-label="Quitar archivo">✕</button>
+          <div id="mini-pendiente-lista" class="mini-pendiente-lista"></div>
         </div>
         <form id="mini-form" class="caja-texto">
-          <button id="mini-adjuntar" class="icono-caja" type="button" aria-label="Adjuntar PDF o foto para Xbox" hidden>
+          <button id="mini-adjuntar" class="icono-caja" type="button" aria-label="Adjuntar PDF o fotos para Xbox" hidden>
             <svg viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
           </button>
-          <input id="mini-archivo" type="file" accept=".pdf,application/pdf,image/*" hidden>
+          <input id="mini-archivo" type="file" accept=".pdf,application/pdf,image/*" multiple hidden>
           <input id="mini-entrada" type="text" placeholder="Escríbele a Charlene…" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" spellcheck="false" aria-label="Escríbele a Charlene">
           <button id="mini-enviar" class="enviar" type="submit" aria-label="Enviar" disabled>
             <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
@@ -373,14 +372,7 @@
   <div id="compositor" class="compositor">
     <div id="aprobaciones" class="aprobaciones" hidden></div>
     <div id="pendiente" class="pendiente" hidden>
-      <div id="pendiente-mini" class="pendiente-mini"></div>
-      <div class="pendiente-datos">
-        <b id="pendiente-nombre"></b>
-        <small id="pendiente-peso"></small>
-      </div>
-      <button id="pendiente-quitar" class="icono chico" aria-label="Quitar archivo">
-        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
+      <div id="pendiente-lista" class="pendiente-lista"></div>
     </div>
     <div class="caja-texto">
       <button id="btn-adjuntar" class="icono-caja" aria-label="Adjuntar archivo">
@@ -627,11 +619,11 @@
 <div id="aviso" class="aviso" hidden></div>
 
 <input type="file" id="archivo-camara" accept="image/*" capture="environment" hidden>
-<input type="file" id="archivo-galeria" accept="image/*" hidden>
-<input type="file" id="archivo-general" hidden>
+<input type="file" id="archivo-galeria" accept="image/*" multiple hidden>
+<input type="file" id="archivo-general" multiple hidden>
 
-<script src="static/mini_doof.js?v=c0e8cb4fb1" defer></script>
-<script src="static/app.js?v=c0e8cb4fb1" defer></script>
-<script src="static/radio.js?v=c0e8cb4fb1" defer></script>
+<script src="static/mini_doof.js?v=d2fc5a99d3" defer></script>
+<script src="static/app.js?v=d2fc5a99d3" defer></script>
+<script src="static/radio.js?v=d2fc5a99d3" defer></script>
 </body>
 </html>
