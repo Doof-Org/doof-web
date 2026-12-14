@@ -56,7 +56,7 @@
   };
 
   const NOMBRE = 'Javier';
-  const VERSION = '2026.12.14-d2fc5a99d3';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
+  const VERSION = '2026.12.14-d6fa2fab77';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
   const MAX_MENSAJES = 200;
   const MAX_BYTES = 25 * 1024 * 1024;
   const ES_REMOTO = location.hostname.endsWith('.github.io');
@@ -104,6 +104,8 @@
     'arch|opinar': 'solo opina',
     'arch|descartar': 'nada, déjalo',
     'arch|probar': 'pruébalo',
+    'acropolis|subir': 'sí, súbelo a Acrópolis',
+    'acropolis|no': 'no hace falta',
   };
 
   const TOOL_ES = {
@@ -5378,12 +5380,7 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
       const caption = texto;
       limpiarEntrada();
       quitarAdjunto();          // si no, la barra queda pegada y el próximo envío manda los archivos otra vez
-      for (let i = 0; i < archivos.length; i++) {
-        const cap = archivos.length === 1
-          ? caption
-          : (i === 0 ? (caption ? `[1/${archivos.length}] ${caption}` : `[1/${archivos.length}]`) : `[${i + 1}/${archivos.length}]`);
-        await subirArchivo(archivos[i], cap);
-      }
+      await subirArchivos(archivos, caption);
       return;
     }
 
@@ -5424,15 +5421,25 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     }
   }
 
-  async function subirArchivo(archivo, caption) {
-    const local = {
-      nombre: archivo.name,
-      tipo: archivo.type.startsWith('image/') ? 'imagen' : /\.pdf$/i.test(archivo.name) ? 'pdf' : 'otro',
-      peso: archivo.size,
-      url: archivo.type.startsWith('image/') ? URL.createObjectURL(archivo) : null,
-    };
-    const optimista = normalizarMensaje({ rol: 'usuario', texto: caption, adjunto: local, pendiente: true });
-    S.mensajes.push(optimista);
+  async function subirArchivos(archivos, caption) {
+    const lista = Array.isArray(archivos) ? archivos : [archivos];
+    const optimistas = [];
+    const urls = [];
+    const datos = new FormData();
+    lista.forEach((archivo, idx) => {
+      const local = {
+        nombre: archivo.name,
+        tipo: archivo.type.startsWith('image/') ? 'imagen' : /\.pdf$/i.test(archivo.name) ? 'pdf' : 'otro',
+        peso: archivo.size,
+        url: archivo.type.startsWith('image/') ? URL.createObjectURL(archivo) : null,
+      };
+      if (local.url) urls.push(local.url);
+      const cap = idx === lista.length - 1 ? (caption || '') : '';
+      const optimista = normalizarMensaje({ rol: 'usuario', texto: cap, adjunto: local, pendiente: true });
+      S.mensajes.push(optimista);
+      optimistas.push(optimista);
+      datos.append('archivo', archivo, archivo.name);
+    });
     S.esperando = true;
     S.desde = Date.now();
     S.herramienta = 'analizar_archivo';
@@ -5440,8 +5447,6 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     pintarMensajes();
     alFinal(false);
 
-    const datos = new FormData();
-    datos.append('archivo', archivo, archivo.name);
     datos.append('caption', caption || '');
     if (S.sesion) datos.append('conversacion', S.sesion);
     S.adoptando = !S.sesion;
@@ -5450,15 +5455,14 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
       const r = await api('/archivo', { method: 'POST', body: datos }, 180000);
       adoptarConversacion(r.conversacion);
     } catch (e) {
-      optimista.pendiente = false;
-      optimista.error = true;
+      optimistas.forEach((op) => { op.pendiente = false; op.error = true; });
       S.esperando = false;
       if (e.status === 404) { S.sesion = null; guardar('doof_conv', ''); }
       pintarMensajes();
       avisar('No pude subir el archivo: ' + e.message);
     } finally {
       S.adoptando = false;
-      setTimeout(() => { if (local.url) URL.revokeObjectURL(local.url); }, 60000);
+      setTimeout(() => { urls.forEach((u) => URL.revokeObjectURL(u)); }, 60000);
     }
   }
 
