@@ -56,7 +56,7 @@
   };
 
   const NOMBRE = 'Javier';
-  const VERSION = '2026.12.14-d6fa2fab77';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
+  const VERSION = '2026.12.15-a49ecafb67';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
   const MAX_MENSAJES = 200;
   const MAX_BYTES = 25 * 1024 * 1024;
   const ES_REMOTO = location.hostname.endsWith('.github.io');
@@ -64,7 +64,7 @@
   // api.github.com queda solo como respaldo si raw trae en caché de 5 min la dirección vieja tras una rotación.
   const URL_DIRECCION_RAW = 'https://raw.githubusercontent.com/Doof-Org/doof-web/tunel/tunel.json';
   const URL_DIRECCION = 'https://api.github.com/repos/Doof-Org/doof-web/contents/tunel.json?ref=tunel';
-  const PATRON_TUNEL = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/;
+  const PATRON_TUNEL = /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:trycloudflare\.com|sslip\.io)$/;
   const ESPERA_NOVEDADES_S = 25;
   // Con esto el puente sabe qué pantalla mira (teléfono, ventana de la PC): si ninguna, una respuesta de Doof llega por push.
   const PANTALLA = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
