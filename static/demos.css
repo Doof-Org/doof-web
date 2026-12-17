@@ -418,6 +418,35 @@
 }
 
 @media (max-width: 959px) {
+  #vista-demos {
+    padding: 10px 10px 96px;
+  }
+  .demos-buscar {
+    width: 100%;
+    min-width: 0;
+  }
+  .demo-detalle-barra {
+    gap: 8px;
+  }
+  .demo-detalle-acciones {
+    width: 100%;
+  }
+  .demo-accion {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+  .demo-encabezado h1 {
+    font-size: 19px;
+  }
+  .demo-tabs {
+    width: 100%;
+  }
+  .demo-tab {
+    flex: 1;
+    text-align: center;
+  }
   .demo-layout {
     grid-template-columns: 1fr;
   }
@@ -428,6 +457,7 @@
     display: none;
   }
   .demo-iframe {
-    height: 680px;
+    height: min(76dvh, 660px);
+    min-height: 500px;
   }
 }

@@ -56,7 +56,7 @@
   };
 
   const NOMBRE = 'Javier';
-  const VERSION = '2026.12.17-6f57ad55e6';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
+  const VERSION = '2026.12.17-92f028c6fc';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
   const MAX_MENSAJES = 200;
   const MAX_BYTES = 25 * 1024 * 1024;
   const ES_REMOTO = location.hostname.endsWith('.github.io');
@@ -891,7 +891,14 @@
     const nota = document.createElement('p');
     nota.className = 'cuerpo';
     nota.textContent = 'Corre con los permisos normales de tu PC: lo que pida confirmación se niega y él te lo dirá. La terminal donde está abierto no verá este intercambio en vivo.';
-    caja.append(titulo, texto, nota);
+    caja.append(titulo, texto);
+    if (Array.isArray(r.adjuntos) && r.adjuntos.length) {
+      const fila = elemento('div', 'agente-aprob-adjuntos');
+      fila.appendChild(elemento('span', 'agente-archivos-lbl', 'Adjuntos'));
+      for (const n of r.adjuntos) fila.appendChild(elemento('code', 'md-archivo', n));
+      caja.appendChild(fila);
+    }
+    caja.append(nota);
     ponerAccionesDeHuella(caja, aprobacion, 'Enviar con huella', 'Para responderle desde la app, primero activa la huella en este teléfono.');
     return caja;
   }
@@ -908,7 +915,14 @@
     const nota = document.createElement('p');
     nota.className = 'cuerpo';
     nota.textContent = 'Antigravity trabaja en segundo plano en ese proyecto y te avisa por el chat cuando termine. También queda en Agentes para leerlo y seguir hablándole.';
-    caja.append(titulo, texto, nota);
+    caja.append(titulo, texto);
+    if (Array.isArray(r.adjuntos) && r.adjuntos.length) {
+      const fila = elemento('div', 'agente-aprob-adjuntos');
+      fila.appendChild(elemento('span', 'agente-archivos-lbl', 'Adjuntos'));
+      for (const n of r.adjuntos) fila.appendChild(elemento('code', 'md-archivo', n));
+      caja.appendChild(fila);
+    }
+    caja.append(nota);
     ponerAccionesDeHuella(caja, aprobacion, 'Enviar con huella', 'Para contactar un agente desde la app, primero activa la huella en este teléfono.');
     return caja;
   }
@@ -2288,6 +2302,76 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     return raiz;
   }
 
+  const ACCEPT_ADJUNTO_AGENTE = 'image/*,.log,.txt,.md,.json,.csv,.xml,.html,.htm,.pdf,.py,.js,.ts,.jsx,.tsx,.css,.c,.cpp,.h,.java,.kt,.cs,.go,.rs,.sh,.ps1,.bat,.yml,.yaml,.toml,.ini,.cfg,.sql';
+  const MAX_ADJUNTOS_AGENTE = 4;
+
+  function crearSelectorAdjuntosAgente() {
+    const wrap = elemento('div', 'agente-adjuntos');
+    const fila = elemento('div', 'agente-adjuntos-barra');
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = true;
+    input.accept = ACCEPT_ADJUNTO_AGENTE;
+    input.hidden = true;
+    const btn = elemento('button', 'agente-adjuntar-btn', '+ Foto o log');
+    btn.type = 'button';
+    const contador = elemento('span', 'agente-adjuntos-hint', 'Hasta 4 fotos o logs para depurar');
+    const lista = elemento('div', 'agente-adjuntos-lista');
+    fila.append(btn, contador, input);
+    wrap.append(fila, lista);
+
+    let items = [];
+    const pintar = () => {
+      lista.replaceChildren();
+      for (let i = 0; i < items.length; i++) {
+        const f = items[i];
+        const chip = elemento('span', 'agente-adjunto-chip');
+        chip.append(
+          elemento('span', 'agente-adjunto-nombre', f.name || 'archivo'),
+          elemento('span', 'agente-archivo-tam', pesoLegible(f.size || 0)),
+        );
+        const quitar = elemento('button', 'agente-adjunto-quitar', '×');
+        quitar.type = 'button';
+        quitar.setAttribute('aria-label', `Quitar ${f.name || 'archivo'}`);
+        quitar.addEventListener('click', () => { items.splice(i, 1); pintar(); });
+        chip.appendChild(quitar);
+        lista.appendChild(chip);
+      }
+      contador.textContent = items.length
+        ? `${items.length}/${MAX_ADJUNTOS_AGENTE} adjunto${items.length === 1 ? '' : 's'}`
+        : 'Hasta 4 fotos o logs para depurar';
+    };
+
+    const agregar = (fileList) => {
+      for (const f of Array.from(fileList || [])) {
+        if (items.length >= MAX_ADJUNTOS_AGENTE) { avisar(`Máximo ${MAX_ADJUNTOS_AGENTE} archivos por pedido.`); break; }
+        if (f.size > 20 * 1024 * 1024) { avisar(`${f.name} pasa de 20 MB.`); continue; }
+        items.push(f);
+      }
+      pintar();
+    };
+
+    btn.addEventListener('click', () => input.click());
+    input.addEventListener('change', () => { agregar(input.files); input.value = ''; });
+    return {
+      el: wrap,
+      archivos: () => items.slice(),
+      limpiar: () => { items = []; pintar(); },
+      setDisabled: (v) => { btn.disabled = !!v; input.disabled = !!v; },
+      agregar,
+    };
+  }
+
+  function pegarImagenesEnAdjuntos(textarea, selector) {
+    textarea.addEventListener('paste', (ev) => {
+      const files = Array.from(ev.clipboardData?.items || [])
+        .filter((it) => it.kind === 'file')
+        .map((it) => it.getAsFile())
+        .filter(Boolean);
+      if (files.length) selector.agregar(files);
+    });
+  }
+
   // El campo vive fuera de #agentes-contenido y se crea una sola vez: ese contenedor se repinta cada 8 s, y repintar un textarea borraría lo que
   // Javier está escribiendo y le quitaría el teclado.
   function pintarResponder() {
@@ -2307,15 +2391,17 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
       A.campo.rows = 3;
       A.campo.maxLength = MAX_RESPUESTA_AGENTE;
       A.campo.setAttribute('aria-label', 'Respuesta para el agente');
-      A.campo.placeholder = 'Respóndele a este agente…';
+      A.campo.placeholder = 'Respóndele a este agente… (puedes pegar capturas o adjuntar logs)';
+      A.adjuntosResponder = crearSelectorAdjuntosAgente();
+      pegarImagenesEnAdjuntos(A.campo, A.adjuntosResponder);
       A.composerPie = elemento('div', 'agente-composer-pie');
       A.nota = elemento('p', 'casa-nota');
       A.boton = botonDe('Responder', pedirRespuestaAgente, true);
       A.composerPie.append(A.nota, A.boton);
-      A.composer.append(A.campo, A.composerPie);
+      A.composer.append(A.campo, A.adjuntosResponder.el, A.composerPie);
       caja.append(A.espera, A.composer);
     }
-    if (A.campoPara !== A.abierto) { A.campo.value = ''; A.campoPara = A.abierto; }     // el borrador de un agente no se le manda a otro
+    if (A.campoPara !== A.abierto) { A.campo.value = ''; A.adjuntosResponder.limpiar(); A.campoPara = A.abierto; }     // el borrador de un agente no se le manda a otro
     const puede = !!d.puede_responder;
     A.composer.hidden = !puede;
     A.espera.hidden = puede;
@@ -2323,6 +2409,7 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     if (puede) {
       A.campo.disabled = false;
       A.boton.disabled = false;
+      A.adjuntosResponder.setDisabled(false);
       A.nota.textContent = 'Pide tu huella antes de enviar. La respuesta llega por el chat.';
     } else {
       A.esperaTexto.textContent = d.fallido
@@ -2335,11 +2422,21 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
 
   async function pedirRespuestaAgente(boton) {
     const texto = A.campo.value.trim();
-    if (!texto) { avisar('Escribe qué le quieres decir.'); return; }
+    const archivos = A.adjuntosResponder ? A.adjuntosResponder.archivos() : [];
+    if (!texto && !archivos.length) { avisar('Escribe qué le quieres decir o adjunta una foto/log.'); return; }
     boton.disabled = true;
     try {
-      await postJson(`/agentes/${encodeURIComponent(A.abierto)}/responder`, { texto });
+      const ruta = `/agentes/${encodeURIComponent(A.abierto)}/responder`;
+      if (archivos.length) {
+        const fd = new FormData();
+        fd.append('texto', texto);
+        for (const f of archivos) fd.append('archivo', f, f.name || 'archivo');
+        await api(ruta, { method: 'POST', body: fd }, 60000);
+      } else {
+        await postJson(ruta, { texto });
+      }
       A.campo.value = '';
+      if (A.adjuntosResponder) A.adjuntosResponder.limpiar();
       await cargarAprobaciones();      // deja la tarjeta con la huella y esconde el campo
     } catch (e) {
       avisar(e.message || 'No pude preparar la respuesta.');
@@ -2365,10 +2462,12 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
       c.campo.rows = 4;
       c.campo.maxLength = MAX_RESPUESTA_AGENTE;
       c.campo.setAttribute('aria-label', 'Qué quieres que haga el agente');
-      c.campo.placeholder = 'Qué mejora quieres o qué bug arreglar…';
+      c.campo.placeholder = 'Qué mejora quieres o qué bug arreglar… (puedes adjuntar fotos o logs)';
+      c.adjuntos = crearSelectorAdjuntosAgente();
+      pegarImagenesEnAdjuntos(c.campo, c.adjuntos);
       c.boton = botonDe('Enviar con huella', pedirContactoAgente, true);
       c.nota = elemento('p', 'casa-nota');
-      c.form.append(c.proyecto, c.campo, c.boton, c.nota);
+      c.form.append(c.proyecto, c.campo, c.adjuntos.el, c.boton, c.nota);
       caja.append(c.abrir, c.form);
     }
     const c = A.contacto;
@@ -2385,6 +2484,7 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     c.abrir.className = A.contactoAbierto ? '' : 'principal';
     c.form.hidden = !A.contactoAbierto;
     c.proyecto.disabled = c.campo.disabled = !puede || !!A.enviandoContacto;
+    c.adjuntos.setDisabled(!puede || !!A.enviandoContacto);
     c.boton.disabled = !puede || !!A.enviandoContacto;
     c.nota.textContent = !A.lista.puede_contactar
       ? 'No encuentro la CLI de Antigravity (agy) en la PC.'
@@ -2396,12 +2496,22 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
   async function pedirContactoAgente(boton) {
     const c = A.contacto;
     const texto = c.campo.value.trim();
-    if (!texto) { avisar('Escribe qué quieres que haga.'); return; }
+    const archivos = c.adjuntos ? c.adjuntos.archivos() : [];
+    if (!texto && !archivos.length) { avisar('Escribe qué quieres que haga o adjunta una foto/log.'); return; }
     A.enviandoContacto = true;
     boton.disabled = true;
     try {
-      await postJson('/agentes/contactar', { proyecto: c.proyecto.value, texto });
+      if (archivos.length) {
+        const fd = new FormData();
+        fd.append('proyecto', c.proyecto.value);
+        fd.append('texto', texto);
+        for (const f of archivos) fd.append('archivo', f, f.name || 'archivo');
+        await api('/agentes/contactar', { method: 'POST', body: fd }, 60000);
+      } else {
+        await postJson('/agentes/contactar', { proyecto: c.proyecto.value, texto });
+      }
       c.campo.value = '';
+      if (c.adjuntos) c.adjuntos.limpiar();
       A.contactoAbierto = false;
       await cargarAprobaciones();      // deja la tarjeta con la huella y esconde el formulario
     } catch (e) {

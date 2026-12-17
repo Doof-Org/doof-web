@@ -205,8 +205,8 @@
   }
 
   canvas.ds-screen {
-    width: 384px;
-    height: 288px;
+    width: 100%;
+    height: 100%;
     display: block;
     image-rendering: pixelated;
     image-rendering: crisp-edges;
@@ -229,10 +229,10 @@
     opacity: 0;
   }
 
-  /* BOTTOM SCREEN TOUCH GUIDE (native 256x192 layout scaled via transform or exact pixels) */
+  /* BOTTOM SCREEN TOUCH GUIDE (native 256x192 layout) */
   .touch-screen {
-    width: 384px;
-    height: 288px;
+    width: 100%;
+    height: 100%;
     background: #0b1e54;
     color: #fff;
     font-family: 'Courier New', Consolas, monospace;
@@ -567,15 +567,99 @@
   }
 
   @media (max-width: 680px) {
+    body {
+      padding: 8px 6px 14px;
+      gap: 10px;
+      justify-content: flex-start;
+    }
+    .toolbar {
+      gap: 6px;
+      width: 100%;
+      max-width: 420px;
+    }
+    .toolbar button {
+      padding: 5px 9px;
+      font-size: 11px;
+    }
     .controls-left, .controls-right, .speaker {
       display: none;
     }
-    .ds-half {
-      width: auto;
-      padding: 12px;
+    .ds-unit {
+      width: 100%;
+      max-width: 420px;
+      filter: drop-shadow(0 12px 22px var(--shell-shadow));
     }
-    .ds-hinge, .shoulder-bar {
-      width: 416px;
+    .ds-half {
+      width: 100%;
+      max-width: 100%;
+      padding: 9px;
+    }
+    .ds-top {
+      border-radius: 18px 18px 10px 10px;
+    }
+    .ds-bottom {
+      border-radius: 10px 10px 20px 20px;
+    }
+    .ds-hinge {
+      width: calc(100% - 8px);
+      max-width: 100%;
+      height: 18px;
+      padding: 0 14px;
+    }
+    .shoulder-bar {
+      width: 100%;
+      max-width: 100%;
+      padding: 0 12px;
+      margin-bottom: -6px;
+    }
+    .shoulder-btn {
+      width: 74px;
+      height: 20px;
+      font-size: 10px;
+    }
+    .screen-bezel {
+      width: 100%;
+      padding: 6px;
+    }
+    .screen-wrap {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 4 / 3;
+    }
+    .guide-header {
+      padding: 3px 6px;
+      font-size: 9.5px;
+    }
+    .now-bar {
+      padding: 4px 6px;
+    }
+    .now-top {
+      font-size: 10px;
+      gap: 4px;
+    }
+    .now-show {
+      max-width: 52%;
+    }
+    .epg-times,
+    .epg-row {
+      grid-template-columns: 60px 1fr 1fr;
+      font-size: 9.5px;
+    }
+    .epg-ch {
+      padding: 4px 4px;
+    }
+    .epg-ch small {
+      font-size: 7.5px;
+    }
+    .epg-cell {
+      padding: 4px 5px;
+    }
+    .guide-footer {
+      padding: 2px 6px;
+      font-size: 8.5px;
+    }
+    .hint {
+      display: none;
     }
   }
 </style>
