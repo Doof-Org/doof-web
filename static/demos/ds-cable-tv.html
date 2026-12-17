@@ -85,16 +85,26 @@
   }
 
   /* DS LITE SHELL */
+  .ds-stage {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    overflow: visible;
+  }
+
   .ds-unit {
+    width: 660px;
+    flex-shrink: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
+    transform-origin: top center;
     filter: drop-shadow(0 28px 42px var(--shell-shadow));
   }
 
   .ds-half {
     width: 660px;
-    max-width: 96vw;
     background: linear-gradient(180deg, var(--shell-bg) 0%, var(--shell-inner) 100%);
     border: 3px solid var(--shell-edge);
     position: relative;
@@ -118,7 +128,6 @@
   /* HINGE */
   .ds-hinge {
     width: 646px;
-    max-width: 94vw;
     height: 22px;
     background: linear-gradient(180deg, var(--hinge-dark) 0%, var(--shell-bg) 45%, var(--hinge-dark) 100%);
     border-left: 3px solid var(--shell-edge);
@@ -523,7 +532,6 @@
   /* SHOULDER BUTTONS */
   .shoulder-bar {
     width: 660px;
-    max-width: 96vw;
     display: flex;
     justify-content: space-between;
     padding: 0 18px;
@@ -568,112 +576,16 @@
 
   @media (max-width: 680px) {
     body {
-      padding: 6px 4px 12px;
-      gap: 8px;
+      padding: 8px 6px 14px;
+      gap: 10px;
       justify-content: flex-start;
     }
     .toolbar {
-      gap: 5px;
-      width: 100%;
-      max-width: 440px;
-      justify-content: center;
-    }
-    .toolbar button {
-      padding: 5px 8px;
-      font-size: 11px;
-    }
-    #btn-osd {
-      display: none;
-    }
-    .controls-left, .controls-right, .speaker {
-      display: none;
-    }
-    .ds-unit {
-      width: 100%;
-      max-width: 440px;
-      filter: none;
-    }
-    .ds-half {
-      width: 100%;
-      max-width: 100%;
-      padding: 6px;
-      border-width: 2px;
-    }
-    .ds-top {
-      border-radius: 16px 16px 8px 8px;
-    }
-    .ds-bottom {
-      border-radius: 8px 8px 18px 18px;
-    }
-    .ds-hinge {
-      width: calc(100% - 6px);
-      max-width: 100%;
-      height: 16px;
-      padding: 0 12px;
-      border-left-width: 2px;
-      border-right-width: 2px;
-    }
-    .shoulder-bar {
-      width: 100%;
-      max-width: 100%;
-      padding: 0 10px;
-      margin-bottom: -4px;
-    }
-    .shoulder-btn {
-      width: 78px;
-      height: 22px;
-      font-size: 10.5px;
-    }
-    .screen-bezel {
-      width: 100%;
-      padding: 4px;
-      border-radius: 6px;
-    }
-    .screen-wrap {
-      width: 100%;
-      height: auto;
-      aspect-ratio: 4 / 3;
-    }
-    .ds-bottom .screen-wrap {
-      aspect-ratio: auto;
-      height: 300px;
-    }
-    .guide-header {
-      padding: 6px 8px;
-      font-size: 11px;
-    }
-    .now-bar {
-      padding: 6px 8px;
-      gap: 4px;
-    }
-    .now-top {
-      font-size: 11.5px;
       gap: 6px;
     }
-    .now-show {
-      max-width: 56%;
-    }
-    .epg-times,
-    .epg-row {
-      grid-template-columns: 76px 1fr;
-      font-size: 12.5px;
-    }
-    .epg-times div:nth-child(3),
-    .epg-row .epg-cell.next {
-      display: none;
-    }
-    .epg-ch {
-      padding: 9px 7px;
-    }
-    .epg-ch small {
-      font-size: 9px;
-    }
-    .epg-cell {
-      padding: 9px 10px;
-    }
-    .guide-footer {
-      padding: 5px 8px;
-      font-size: 10px;
+    .toolbar button {
+      padding: 5px 9px;
+      font-size: 11px;
     }
     .hint {
       display: none;
@@ -690,7 +602,8 @@
     <button id="btn-osd">ℹ️ Mostrar OSD</button>
   </div>
 
-  <div class="ds-unit">
+  <div class="ds-stage" id="ds-stage">
+  <div class="ds-unit" id="ds-unit">
     <!-- L / R Shoulder Triggers (clickable for channel zapping) -->
     <div class="shoulder-bar">
       <button class="shoulder-btn" id="btn-l" title="Canal anterior (Q)">L · CH-</button>
@@ -798,6 +711,7 @@
         </div>
       </div>
     </div>
+  </div>
   </div>
 
   <div class="hint">
@@ -1510,6 +1424,18 @@
   });
 
   // Boot!
+  const dsStage = document.getElementById('ds-stage');
+  const dsUnit = document.getElementById('ds-unit');
+  function fitDsScale() {
+    if (!dsStage || !dsUnit) return;
+    const availW = Math.max(240, document.documentElement.clientWidth - 16);
+    const scale = Math.min(1, availW / 660);
+    dsUnit.style.transform = `scale(${scale})`;
+    dsStage.style.height = `${Math.ceil(dsUnit.offsetHeight * scale)}px`;
+  }
+  window.addEventListener('resize', fitDsScale);
+  fitDsScale();
+
   buildEpgRows();
   updateGuideUI(true);
   requestAnimationFrame(loop);
