@@ -3,19 +3,19 @@
    servir de una copia vieja, y por ella viaja el token, y la app ya sabe mostrar "PC sin conexión" sola.
    El bloque de push queda listo para la fase 3 (avisos con la app cerrada). */
 
-const VERSION = 'doofapp-92f028c6fc';
+const VERSION = 'doofapp-d72da9073e';
 // Con mala señal el HTML no debe esperar a que el fetch falle solo: pasado este tiempo se abre la copia guardada.
 const ESPERA_RED_NAVEGACION_MS = 2500;
 const CASCARON = [
   './',
   'manifest.webmanifest',
-  'static/app.css?v=92f028c6fc',
-  'static/app.js?v=92f028c6fc',
-  'static/mini_doof.js?v=92f028c6fc',
-  'static/radio.js?v=92f028c6fc',
-  'static/radio.css?v=92f028c6fc',
-  'static/demos.js?v=92f028c6fc',
-  'static/demos.css?v=92f028c6fc',
+  'static/app.css?v=d72da9073e',
+  'static/app.js?v=d72da9073e',
+  'static/mini_doof.js?v=d72da9073e',
+  'static/radio.js?v=d72da9073e',
+  'static/radio.css?v=d72da9073e',
+  'static/demos.js?v=d72da9073e',
+  'static/demos.css?v=d72da9073e',
   'static/iconos/ojo.svg',
   'static/iconos/icono-192.png',
   'static/iconos/icono-512.png',

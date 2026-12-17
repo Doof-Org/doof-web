@@ -177,25 +177,31 @@
       <div class="demo-detalle-barra">
         <button class="demo-volver" type="button" data-volver-demos>
           <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
-          <span>Todas las demos</span>
+          <span>Demos</span>
         </button>
+        <span class="demo-barra-titulo">${esc(demo.titulo)}</span>
         <div class="demo-detalle-acciones">
-          <button class="demo-accion" type="button" data-recargar-iframe>
+          <button class="demo-accion" type="button" data-recargar-iframe title="Recargar demo" aria-label="Recargar demo">
             <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>
-            <span>Recargar</span>
+            <span class="demo-accion-txt">Recargar</span>
           </button>
-          <button class="demo-accion" type="button" data-pantalla-completa>
+          <button class="demo-accion demo-solo-pc" type="button" data-pantalla-completa title="Pantalla completa" aria-label="Pantalla completa">
             <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-            <span>Pantalla completa</span>
+            <span class="demo-accion-txt">Pantalla completa</span>
           </button>
-          <a class="demo-accion primario" href="${esc(demo.archivo)}" target="_blank" rel="noopener">
+          <a class="demo-accion primario" href="${esc(demo.archivo)}" target="_blank" rel="noopener" title="Abrir en pestaña nueva">
             <svg viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4"/></svg>
-            <span>Abrir aparte</span>
+            <span class="demo-accion-txt">Abrir</span>
           </a>
         </div>
       </div>
 
-      <div class="demo-encabezado">
+      <div class="demo-tabs" role="tablist">
+        <button class="demo-tab ${D.tabMovil === 'demo' ? 'activa' : ''}" type="button" data-demo-tab="demo">Demo</button>
+        <button class="demo-tab ${D.tabMovil === 'notas' ? 'activa' : ''}" type="button" data-demo-tab="notas">Notas e ideas</button>
+      </div>
+
+      <div class="demo-encabezado" data-tab-movil="${esc(D.tabMovil)}">
         <div class="demo-card-top" style="margin-bottom:6px; justify-content:flex-start;">
           <span class="demo-estado">${esc(demo.estado || 'Demo')}</span>
           <span class="demo-fecha">${esc(demo.fecha || '')}</span>
@@ -205,11 +211,6 @@
         <div class="demo-tags">
           ${(demo.etiquetas || []).map((t) => `<span class="demo-tag">${esc(t)}</span>`).join('')}
         </div>
-      </div>
-
-      <div class="demo-tabs" role="tablist">
-        <button class="demo-tab ${D.tabMovil === 'demo' ? 'activa' : ''}" type="button" data-demo-tab="demo">Demo</button>
-        <button class="demo-tab ${D.tabMovil === 'notas' ? 'activa' : ''}" type="button" data-demo-tab="notas">Notas e ideas</button>
       </div>
 
       <div class="demo-layout" data-tab="${esc(D.tabMovil)}">
@@ -270,6 +271,8 @@
         D.tabMovil = tab.dataset.demoTab;
         const layout = $('.demo-layout', vista);
         if (layout) layout.dataset.tab = D.tabMovil;
+        const enc = $('.demo-encabezado', vista);
+        if (enc) enc.dataset.tabMovil = D.tabMovil;
         vista.querySelectorAll('.demo-tab').forEach((b) => {
           b.classList.toggle('activa', b.dataset.demoTab === D.tabMovil);
         });

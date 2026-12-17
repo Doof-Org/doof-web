@@ -167,11 +167,23 @@
 /* Vista de mini-sección (detalle de una demo) */
 .demo-detalle-barra {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 14px;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.demo-barra-titulo {
+  display: none;
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--texto);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .demo-volver {
@@ -419,33 +431,49 @@
 
 @media (max-width: 959px) {
   #vista-demos {
-    padding: 10px 10px 96px;
+    padding: 8px 10px 96px;
   }
   .demos-buscar {
     width: 100%;
     min-width: 0;
   }
-  .demo-detalle-barra {
-    gap: 8px;
+  .demo-barra-titulo {
+    display: block;
+  }
+  .demo-solo-pc {
+    display: none;
+  }
+  .demo-volver {
+    padding: 6px 10px;
+    font-size: 12.5px;
+    flex-shrink: 0;
   }
   .demo-detalle-acciones {
-    width: 100%;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    gap: 6px;
   }
   .demo-accion {
-    flex: 1 1 auto;
-    justify-content: center;
-    padding: 7px 8px;
+    padding: 6px 9px;
     font-size: 12px;
+  }
+  .demo-accion:not(.primario) .demo-accion-txt {
+    display: none;
+  }
+  .demo-encabezado[data-tab-movil="demo"] {
+    display: none;
   }
   .demo-encabezado h1 {
     font-size: 19px;
   }
   .demo-tabs {
     width: 100%;
+    margin-bottom: 10px;
   }
   .demo-tab {
     flex: 1;
     text-align: center;
+    padding: 7px 12px;
   }
   .demo-layout {
     grid-template-columns: 1fr;
@@ -456,8 +484,14 @@
   .demo-layout[data-tab="notas"] .demo-visor-caja {
     display: none;
   }
+  .demo-visor-caja {
+    margin: 0 -10px;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
   .demo-iframe {
-    height: min(76dvh, 660px);
-    min-height: 500px;
+    height: calc(100dvh - 190px);
+    min-height: 540px;
   }
 }
