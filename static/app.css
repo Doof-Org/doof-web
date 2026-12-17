@@ -1051,6 +1051,22 @@ body[data-vista="luz"] #compositor, body[data-vista="pc"] #compositor, body[data
 .novedades-chip em { font-style: normal; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .novedades-chip.activo em { color: var(--acento-claro); }
 .novedades-chip-punto { width: 6px; height: 6px; border-radius: 50%; background: var(--acento); flex: none; }
+.novedades-chip svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.novedades-chip.chip-radio:not(.activo) { border-color: rgba(167, 139, 250, .35); color: #c4b5fd; }
+.novedades-chip.chip-radio.activo { color: #ede9fe; background: rgba(139, 92, 246, .22); border-color: rgba(167, 139, 250, .58); }
+.novedades-chip.chip-radio.activo em { color: #ddd6fe; }
+
+.novedad-radio-etiqueta {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 8px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 600; color: #ddd6fe;
+  background: rgba(139, 92, 246, .18); border: 1px solid rgba(167, 139, 250, .38);
+  flex: none;
+}
+.novedad-radio-etiqueta svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.novedad-radio-medio { margin-left: 7px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.novedad-fila.es-radio.sin-leer { border-color: rgba(167, 139, 250, .52); }
+.novedad-fila.es-radio.sin-leer:hover { border-color: rgba(167, 139, 250, .75); }
 
 /* Tarjetas de release */
 .novedades-lista { display: flex; flex-direction: column; gap: 10px; }

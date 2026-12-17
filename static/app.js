@@ -56,7 +56,7 @@
   };
 
   const NOMBRE = 'Javier';
-  const VERSION = '2026.12.15-a49ecafb67';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
+  const VERSION = '2026.12.17-c8d4638b50';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
   const MAX_MENSAJES = 200;
   const MAX_BYTES = 25 * 1024 * 1024;
   const ES_REMOTO = location.hostname.endsWith('.github.io');
@@ -2724,11 +2724,17 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
   const ICONO_NOV_CHECK = ['M5 13l4 4L19 7'];
   const ICONO_NOV_REFRESCAR = ['M21 12a9 9 0 1 1-2.64-6.36', 'M21 3v6h-6'];
   const ICONO_NOV_REPO = ['M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5z', 'M4 18.5A2.5 2.5 0 0 1 6.5 16H20'];
+  const ICONO_NOV_RADIO = ['M4.9 19.1C1 15.2 1 8.8 4.9 4.9', 'M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5', 'M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5', 'M19.1 4.9C23 8.8 23 15.2 19.1 19.1', { cx: 12, cy: 12, r: 2 }];
   const ICONO_NOV_ALERTA = [{ cx: 12, cy: 12, r: 9 }, 'M12 8v4', 'M12 16h.01'];
 
   function urlGitHubSegura(url, repo) {
     if (typeof url === 'string' && /^https:\/\/github\.com\/[^\s]+$/.test(url.trim())) return url.trim();
     if (typeof repo === 'string' && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo.trim())) return 'https://github.com/' + repo.trim();
+    return null;
+  }
+
+  function urlExternaSegura(url) {
+    if (typeof url === 'string' && /^https?:\/\/[^\s]+$/.test(url.trim())) return url.trim();
     return null;
   }
 
@@ -2870,16 +2876,26 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
   function filaNovedad(it) {
     const abriendoEsta = N.abriendo === it.id;
     const ocupada = N.abriendo !== null;
-    const tarjeta = elemento('article', 'novedad-fila' + (it.leida ? '' : ' sin-leer') + (abriendoEsta ? ' abriendo' : ''));
+    const esRadio = it.origen === 'radio';
+    const tarjeta = elemento('article', 'novedad-fila' + (esRadio ? ' es-radio' : '') + (it.leida ? '' : ' sin-leer') + (abriendoEsta ? ' abriendo' : ''));
     tarjeta.dataset.id = it.id;
 
-    // Fila superior: repo + punto sin leer + tiempo
+    // Fila superior: repo o insignia RadioDoof + punto sin leer + tiempo
     const meta = elemento('div', 'novedad-meta');
     const repoWrap = elemento('span', 'novedad-repo');
     if (!it.leida) repoWrap.append(elemento('i', 'novedad-punto'));
-    const { dueno, nombre } = partirRepo(it.repo);
-    if (dueno) repoWrap.append(elemento('span', 'novedad-dueno', dueno));
-    repoWrap.append(elemento('span', 'novedad-nombre', nombre));
+    if (esRadio) {
+      const badge = elemento('span', 'novedad-radio-etiqueta');
+      badge.append(svgNovedad(ICONO_NOV_RADIO), elemento('span', '', 'RadioDoof'));
+      repoWrap.append(badge);
+      if (it.medio && it.medio.toLowerCase() !== 'radiodoof') {
+        repoWrap.append(elemento('span', 'novedad-radio-medio', it.medio));
+      }
+    } else {
+      const { dueno, nombre } = partirRepo(it.repo);
+      if (dueno) repoWrap.append(elemento('span', 'novedad-dueno', dueno));
+      repoWrap.append(elemento('span', 'novedad-nombre', nombre));
+    }
     meta.append(repoWrap, elemento('time', 'novedad-hace', it.hace || ''));
 
     // Titular: versión en píldora monoespaciada + título real (si es distinto) + pre-release
@@ -2893,7 +2909,7 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     tarjeta.append(meta, titular);
     if (it.resumen) tarjeta.append(elemento('p', 'novedad-resumen', it.resumen));
 
-    // Pie de acciones: chat con Doof (primaria) + marcar leída + abrir en GitHub
+    // Pie de acciones: chat con Doof (primaria) + marcar leída + abrir enlace
     const pie = elemento('div', 'novedad-pie');
     const btnChat = elemento('button', 'novedad-chat' + (it.con_chat ? ' con-chat' : ''));
     btnChat.type = 'button';
@@ -2914,17 +2930,19 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
       acciones.append(btnLeida);
     }
 
-    const href = urlGitHubSegura(it.url, it.repo);
+    const hrefGh = urlGitHubSegura(it.url, it.repo);
+    const href = hrefGh || (esRadio ? urlExternaSegura(it.url) : null);
     if (href) {
       const enlace = elemento('a', 'novedad-gh');
       enlace.href = href;
       enlace.target = '_blank';
       enlace.rel = 'noopener noreferrer';
-      enlace.setAttribute('aria-label', `Abrir ${it.tag || it.repo} en GitHub`);
-      enlace.append(elemento('span', '', 'GitHub'), svgNovedad(ICONO_GH_EXTERNO));
+      const etiquetaEnlace = hrefGh ? 'GitHub' : 'Ver fuente';
+      enlace.setAttribute('aria-label', `Abrir ${it.titulo || it.tag || it.repo} (${etiquetaEnlace})`);
+      enlace.append(elemento('span', '', etiquetaEnlace), svgNovedad(ICONO_GH_EXTERNO));
       enlace.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (!ES_REMOTO) { e.preventDefault(); abrirEnlaceGitHub(href); }
+        if (!ES_REMOTO && hrefGh) { e.preventDefault(); abrirEnlaceGitHub(hrefGh); }
       });
       acciones.append(enlace);
     }
@@ -2944,11 +2962,18 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     const barra = $('#novedades-filtros');
     if (!barra) return;
     barra.textContent = '';
-    if (!d?.items.length) { barra.hidden = true; return; }
+    if (!d || (!d.items.length && !d.fuentes.length)) { barra.hidden = true; return; }
 
-    // Conteo por repo y lista única en orden de aparición
+    // Conteo por repo y temas de RadioDoof
     const porRepo = new Map();
+    let radioTotal = 0;
+    let radioSinLeer = 0;
     for (const it of d.items) {
+      if (it.origen === 'radio') {
+        radioTotal += 1;
+        if (!it.leida) radioSinLeer += 1;
+        continue;
+      }
       const actual = porRepo.get(it.repo) || { total: 0, sinLeer: 0 };
       actual.total += 1;
       if (!it.leida) actual.sinLeer += 1;
@@ -2956,14 +2981,15 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     }
 
     // Si el filtro seleccionado ya no existe en los repos, volver a 'todas'
-    if (N.filtro !== 'todas' && N.filtro !== 'sin-leer' && !porRepo.has(N.filtro)) N.filtro = 'todas';
+    if (N.filtro !== 'todas' && N.filtro !== 'sin-leer' && N.filtro !== 'radio' && !porRepo.has(N.filtro)) N.filtro = 'todas';
 
     const agregarChip = (valor, etiqueta, extra = {}) => {
-      const b = elemento('button', 'novedades-chip' + (N.filtro === valor ? ' activo' : ''));
+      const b = elemento('button', 'novedades-chip' + (extra.clase ? ' ' + extra.clase : '') + (N.filtro === valor ? ' activo' : ''));
       b.type = 'button';
       b.dataset.filtro = valor;
       b.setAttribute('aria-pressed', N.filtro === valor ? 'true' : 'false');
       if (extra.punto) b.append(elemento('i', 'novedades-chip-punto'));
+      if (extra.icono) b.append(svgNovedad(extra.icono));
       b.append(elemento('span', '', etiqueta));
       if (extra.cuenta) b.append(elemento('em', '', String(extra.cuenta)));
       b.addEventListener('click', () => { N.filtro = valor; pintarNovedades(); });
@@ -2974,6 +3000,12 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     if (d.no_leidas > 0 || N.filtro === 'sin-leer') {
       agregarChip('sin-leer', 'Sin leer', { cuenta: d.no_leidas || 0 });
     }
+    agregarChip('radio', 'En RadioDoof', {
+      clase: 'chip-radio',
+      icono: ICONO_NOV_RADIO,
+      punto: radioSinLeer > 0,
+      cuenta: radioTotal || null,
+    });
     if (porRepo.size > 1 || d.fuentes.length > 1) {
       for (const [repo, info] of porRepo.entries()) {
         const { nombre } = partirRepo(repo);
@@ -3089,10 +3121,11 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
 
     const caja = $('#novedades-contenido');
     caja.textContent = '';
-    if (d?.items.length) {
-      const filtrados = d.items.filter((it) => {
+    if (d?.items.length || N.filtro === 'radio') {
+      const filtrados = (d?.items || []).filter((it) => {
         if (N.filtro === 'sin-leer') return !it.leida;
-        if (N.filtro !== 'todas') return it.repo === N.filtro;
+        if (N.filtro === 'radio') return it.origen === 'radio';
+        if (N.filtro !== 'todas') return it.origen !== 'radio' && it.repo === N.filtro;
         return true;
       });
       if (filtrados.length) {
@@ -3101,7 +3134,12 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
         caja.append(lista);
       } else {
         const vacio = elemento('div', 'novedades-vacio');
-        vacio.append(elemento('p', '', N.filtro === 'sin-leer' ? 'No te quedan novedades sin leer.' : 'No hay novedades para este filtro.'));
+        const msgVacio = N.filtro === 'sin-leer'
+          ? 'No te quedan novedades sin leer.'
+          : N.filtro === 'radio'
+            ? 'Todavía no hay temas de RadioDoof guardados. Cuando Doof hable de un repo, emulador o noticia en «De regreso», aparecerá aquí con sus detalles.'
+            : 'No hay novedades para este filtro.';
+        vacio.append(elemento('p', '', msgVacio));
         const verTodas = elemento('button', 'novedades-vacio-btn', 'Ver todas');
         verTodas.type = 'button';
         verTodas.addEventListener('click', () => { N.filtro = 'todas'; pintarNovedades(); });
