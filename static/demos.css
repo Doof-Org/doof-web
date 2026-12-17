@@ -1,9 +1,12 @@
 /* DoofApp — sección Demos: galería de prototipos HTML y mini-secciones con notas e ideas. */
 
+body[data-vista="demos"] #compositor { display: none; }
+body[data-vista="demos"] #barra { border-bottom-color: var(--borde-suave); }
+
 #vista-demos {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 16px 16px 96px;
+  padding: 16px 16px 32px;
 }
 
 .demos-cab {
@@ -431,7 +434,19 @@
 
 @media (max-width: 959px) {
   #vista-demos {
-    padding: 8px 10px 96px;
+    padding: 8px 10px calc(12px + env(safe-area-inset-bottom));
+  }
+  #vista-demos.en-detalle {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #vista-demos.en-detalle #demos-contenido {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
   }
   .demos-buscar {
     width: 100%;
@@ -463,12 +478,16 @@
   .demo-encabezado[data-tab-movil="demo"] {
     display: none;
   }
+  .demo-encabezado {
+    flex-shrink: 0;
+  }
   .demo-encabezado h1 {
     font-size: 19px;
   }
   .demo-tabs {
     width: 100%;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
+    flex-shrink: 0;
   }
   .demo-tab {
     flex: 1;
@@ -477,6 +496,10 @@
   }
   .demo-layout {
     grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
   }
   .demo-layout[data-tab="demo"] .demo-notas-col {
     display: none;
@@ -484,14 +507,22 @@
   .demo-layout[data-tab="notas"] .demo-visor-caja {
     display: none;
   }
+  .demo-layout[data-tab="notas"] .demo-notas-col {
+    overflow-y: auto;
+    padding-bottom: 24px;
+  }
   .demo-visor-caja {
+    flex: 1;
+    min-height: 0;
     margin: 0 -10px;
     border-radius: 0;
     border-left: 0;
     border-right: 0;
+    border-bottom: 0;
   }
   .demo-iframe {
-    height: calc(100dvh - 190px);
-    min-height: 540px;
+    width: 100%;
+    height: 100%;
+    flex: 1;
   }
 }

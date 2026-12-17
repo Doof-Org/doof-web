@@ -9,6 +9,12 @@
   const CATALOGO_URL = 'static/demos/demos.json';
   const CLAVE_NOTAS = 'doof_demo_notas_';
   const CLAVE_CHECK = 'doof_demo_check_';
+  const VERSION_DEMO = (() => {
+    const sc = document.querySelector('script[src*="demos.js"]');
+    const m = sc && sc.src.match(/[?&]v=([^&]+)/);
+    return m ? m[1] : String(Date.now());
+  })();
+  const conVersion = (url) => `${url}${url.includes('?') ? '&' : '?'}v=${encodeURIComponent(VERSION_DEMO)}`;
 
   const D = {
     activa: false,
@@ -44,7 +50,7 @@
 
   async function cargarCatalogo() {
     try {
-      const res = await fetch(CATALOGO_URL, { cache: 'no-cache' });
+      const res = await fetch(conVersion(CATALOGO_URL), { cache: 'no-cache' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const lista = await res.json();
       D.demos = Array.isArray(lista) ? lista : [];
@@ -66,6 +72,8 @@
     }
 
     const demo = D.abiertaId ? buscarPorId(D.abiertaId) : null;
+    const vista = $('#vista-demos');
+    if (vista) vista.classList.toggle('en-detalle', !!demo);
     if (demo) {
       pintarDetalle(raiz, demo);
     } else {
@@ -189,7 +197,7 @@
             <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
             <span class="demo-accion-txt">Pantalla completa</span>
           </button>
-          <a class="demo-accion primario" href="${esc(demo.archivo)}" target="_blank" rel="noopener" title="Abrir en pestaña nueva">
+          <a class="demo-accion primario" href="${esc(conVersion(demo.archivo))}" target="_blank" rel="noopener" title="Abrir en pestaña nueva">
             <svg viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4"/></svg>
             <span class="demo-accion-txt">Abrir</span>
           </a>
@@ -215,7 +223,7 @@
 
       <div class="demo-layout" data-tab="${esc(D.tabMovil)}">
         <div class="demo-visor-caja">
-          <iframe class="demo-iframe" id="demo-iframe" src="${esc(demo.archivo)}" title="${esc(demo.titulo)}" allowfullscreen></iframe>
+          <iframe class="demo-iframe" id="demo-iframe" src="${esc(conVersion(demo.archivo))}" title="${esc(demo.titulo)}" allowfullscreen></iframe>
         </div>
 
         <aside class="demo-notas-col">
