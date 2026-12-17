@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DS Lite — Spelunkr / Cable TV Prototype</title>
+<style>
+  :root {
+    --shell-bg: #f1f2f5;
+    --shell-edge: #d5d8df;
+    --shell-inner: #e6e8ee;
+    --shell-shadow: rgba(0, 0, 0, 0.45);
+    --btn-bg: #eef0f4;
+    --btn-border: #c5c9d3;
+    --btn-text: #6e7380;
+    --hinge-dark: #cfd3dc;
+    --screen-bezel: #16181d;
+    --led-green: #2cff6d;
+  }
+
+  body.theme-onyx {
+    --shell-bg: #22252b;
+    --shell-edge: #14161a;
+    --shell-inner: #1b1e24;
+    --btn-bg: #2b2f37;
+    --btn-border: #121418;
+    --btn-text: #8b92a2;
+    --hinge-dark: #15171c;
+    --screen-bezel: #0b0c0f;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at 50% 20%, #242938 0%, #11131b 70%, #090a0f 100%);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #e5e8f0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 12px 28px;
+    gap: 14px;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 12px;
+    color: #aab2c5;
+  }
+
+  .toolbar button {
+    background: rgba(255, 255, 255, 0.08);
+    color: #e9edf7;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+
+  .toolbar button:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .toolbar button:active {
+    transform: scale(0.96);
+  }
+
+  .toolbar button.active {
+    background: #3b82f6;
+    border-color: #60a5fa;
+    color: #fff;
+  }
+
+  /* DS LITE SHELL */
+  .ds-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    filter: drop-shadow(0 28px 42px var(--shell-shadow));
+  }
+
+  .ds-half {
+    width: 660px;
+    max-width: 96vw;
+    background: linear-gradient(180deg, var(--shell-bg) 0%, var(--shell-inner) 100%);
+    border: 3px solid var(--shell-edge);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ds-top {
+    border-radius: 26px 26px 14px 14px;
+    padding: 20px 24px 18px;
+    box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.45), inset 0 -4px 10px rgba(0, 0, 0, 0.08);
+  }
+
+  .ds-bottom {
+    border-radius: 14px 14px 28px 28px;
+    padding: 18px 24px 22px;
+    box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.08), inset 0 -3px 8px rgba(0, 0, 0, 0.15);
+  }
+
+  /* HINGE */
+  .ds-hinge {
+    width: 646px;
+    max-width: 94vw;
+    height: 22px;
+    background: linear-gradient(180deg, var(--hinge-dark) 0%, var(--shell-bg) 45%, var(--hinge-dark) 100%);
+    border-left: 3px solid var(--shell-edge);
+    border-right: 3px solid var(--shell-edge);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 22px;
+  }
+
+  .hinge-led {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .led {
+    width: 7px;
+    height: 11px;
+    border-radius: 2px;
+    background: #333;
+  }
+
+  .led.power {
+    background: var(--led-green);
+    box-shadow: 0 0 8px var(--led-green);
+  }
+
+  .led.wifi {
+    background: #3a3f4a;
+  }
+
+  .hinge-mic {
+    width: 14px;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(0, 0, 0, 0.35);
+  }
+
+  .hinge-brand {
+    font-size: 9px;
+    letter-spacing: 2px;
+    font-weight: 700;
+    color: var(--btn-text);
+    opacity: 0.7;
+  }
+
+  /* SPEAKERS */
+  .speaker {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    grid-template-columns: repeat(3, 5px);
+    gap: 6px;
+  }
+  .speaker.left { left: 32px; }
+  .speaker.right { right: 32px; }
+  .speaker span {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.35);
+    box-shadow: inset 0 1px 1px rgba(0,0,0,0.6);
+  }
+
+  /* SCREENS (256x192 scaled 1.5x -> 384x288) */
+  .screen-bezel {
+    background: var(--screen-bezel);
+    padding: 8px;
+    border-radius: 8px;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.85), 0 1px 0 rgba(255,255,255,0.25);
+    position: relative;
+  }
+
+  .screen-wrap {
+    width: 384px;
+    height: 288px;
+    position: relative;
+    overflow: hidden;
+    background: #000;
+    border-radius: 2px;
+  }
+
+  canvas.ds-screen {
+    width: 384px;
+    height: 288px;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  /* Subtle DS LCD pixel grid overlay */
+  .lcd-grid {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0, 0, 0, 0.16) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 0, 0, 0.12) 1px, transparent 1px);
+    background-size: 3px 3px;
+    opacity: 0.55;
+    transition: opacity 0.2s;
+  }
+
+  body.no-lcd .lcd-grid {
+    opacity: 0;
+  }
+
+  /* BOTTOM SCREEN TOUCH GUIDE (native 256x192 layout scaled via transform or exact pixels) */
+  .touch-screen {
+    width: 384px;
+    height: 288px;
+    background: #0b1e54;
+    color: #fff;
+    font-family: 'Courier New', Consolas, monospace;
+    position: relative;
+    overflow: hidden;
+    cursor: crosshair;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .guide-header {
+    background: linear-gradient(180deg, #1b44a8 0%, #0e286e 100%);
+    border-bottom: 2px solid #59c3ff;
+    padding: 4px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+
+  .guide-title {
+    color: #ffe65c;
+    text-shadow: 1px 1px 0 #071338;
+  }
+
+  .guide-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #c8e7ff;
+  }
+
+  .now-bar {
+    background: #07153d;
+    border-bottom: 2px solid #2b5bc7;
+    padding: 5px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .now-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+  }
+
+  .now-ch {
+    color: #59c3ff;
+    font-weight: 700;
+  }
+
+  .now-show {
+    color: #fff;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 240px;
+  }
+
+  .now-time {
+    color: #ffd94a;
+    font-size: 10px;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 5px;
+    background: #142c70;
+    border: 1px solid #3567d6;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #35d6ff, #ffe65c);
+    width: 30%;
+  }
+
+  .epg-times {
+    display: grid;
+    grid-template-columns: 78px 1fr 1fr;
+    background: #132d75;
+    border-bottom: 1px solid #4883f0;
+    font-size: 10px;
+    font-weight: 700;
+    color: #9ed4ff;
+    flex-shrink: 0;
+  }
+
+  .epg-times div {
+    padding: 3px 6px;
+    border-right: 1px solid #284ea8;
+  }
+
+  .epg-list {
+    flex: 1;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .epg-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .epg-row {
+    display: grid;
+    grid-template-columns: 78px 1fr 1fr;
+    border-bottom: 1px solid #1c3c94;
+    font-size: 10.5px;
+    cursor: pointer;
+    transition: background 0.08s;
+  }
+
+  .epg-row:hover {
+    background: #16368c;
+  }
+
+  .epg-row.selected {
+    background: #2353c4;
+    outline: 2px solid #ffe65c;
+    outline-offset: -2px;
+  }
+
+  .epg-row.tuned .epg-ch {
+    background: #ffe65c;
+    color: #08153d;
+  }
+
+  .epg-ch {
+    background: #0d2361;
+    border-right: 1px solid #2a53b8;
+    padding: 5px 5px;
+    font-weight: 700;
+    color: #79d4ff;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    line-height: 1.15;
+  }
+
+  .epg-ch small {
+    font-size: 8.5px;
+    opacity: 0.85;
+  }
+
+  .epg-cell {
+    padding: 5px 6px;
+    border-right: 1px solid #1e3e94;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+  }
+
+  .epg-cell.next {
+    color: #a9c3f5;
+    background: rgba(0, 0, 0, 0.14);
+  }
+
+  .guide-footer {
+    background: #071336;
+    border-top: 1px solid #3060cf;
+    padding: 3px 8px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 9.5px;
+    color: #8bb5ff;
+    flex-shrink: 0;
+  }
+
+  /* CONTROLS ON BOTTOM HALF */
+  .controls-left, .controls-right {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 105px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .controls-left { left: 16px; }
+  .controls-right { right: 16px; }
+
+  /* D-PAD */
+  .dpad {
+    position: relative;
+    width: 78px;
+    height: 78px;
+  }
+
+  .dpad button {
+    position: absolute;
+    background: var(--btn-bg);
+    border: 2px solid var(--btn-border);
+    color: var(--btn-text);
+    cursor: pointer;
+    padding: 0;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 3px rgba(0,0,0,0.2);
+  }
+
+  .dpad button:active {
+    transform: scale(0.95);
+    filter: brightness(0.9);
+  }
+
+  .dpad .up    { top: 0; left: 26px; width: 26px; height: 28px; border-radius: 5px 5px 0 0; }
+  .dpad .down  { bottom: 0; left: 26px; width: 26px; height: 28px; border-radius: 0 0 5px 5px; }
+  .dpad .left  { left: 0; top: 26px; width: 28px; height: 26px; border-radius: 5px 0 0 5px; }
+  .dpad .right { right: 0; top: 26px; width: 28px; height: 26px; border-radius: 0 5px 5px 0; }
+  .dpad .center {
+    position: absolute;
+    top: 26px; left: 26px; width: 26px; height: 26px;
+    background: var(--btn-bg);
+    pointer-events: none;
+  }
+
+  /* ABXY */
+  .abxy {
+    position: relative;
+    width: 84px;
+    height: 84px;
+  }
+
+  .abxy button {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--btn-bg);
+    border: 2px solid var(--btn-border);
+    color: var(--btn-text);
+    font-weight: 700;
+    font-size: 11px;
+    cursor: pointer;
+    box-shadow: 0 2px 3px rgba(0,0,0,0.22);
+  }
+
+  .abxy button:active {
+    transform: scale(0.92);
+  }
+
+  .abxy .btn-x { top: 0; left: 29px; }
+  .abxy .btn-b { bottom: 0; left: 29px; }
+  .abxy .btn-y { left: 0; top: 29px; }
+  .abxy .btn-a { right: 0; top: 29px; }
+
+  /* START / SELECT */
+  .sys-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .sys-btn-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 8px;
+    letter-spacing: 0.8px;
+    color: var(--btn-text);
+    font-weight: 700;
+  }
+
+  .sys-btn-row button {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--btn-bg);
+    border: 2px solid var(--btn-border);
+    cursor: pointer;
+    padding: 0;
+  }
+
+  /* SHOULDER BUTTONS */
+  .shoulder-bar {
+    width: 660px;
+    max-width: 96vw;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 18px;
+    margin-bottom: -8px;
+    z-index: 0;
+  }
+
+  .shoulder-btn {
+    width: 82px;
+    height: 18px;
+    background: var(--btn-bg);
+    border: 2px solid var(--btn-border);
+    border-bottom: none;
+    border-radius: 12px 12px 0 0;
+    color: var(--btn-text);
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 1px;
+  }
+
+  .shoulder-btn:active {
+    transform: translateY(2px);
+  }
+
+  .hint {
+    font-size: 12px;
+    color: #8f98ad;
+    text-align: center;
+    max-width: 640px;
+    line-height: 1.5;
+  }
+
+  .hint kbd {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 11px;
+    color: #e2e8f5;
+  }
+
+  @media (max-width: 680px) {
+    .controls-left, .controls-right, .speaker {
+      display: none;
+    }
+    .ds-half {
+      width: auto;
+      padding: 12px;
+    }
+    .ds-hinge, .shoulder-bar {
+      width: 416px;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <button id="btn-audio">🔇 Audio: OFF (activar)</button>
+    <button id="btn-shell">🎨 Carcasa: Polar White</button>
+    <button id="btn-lcd" class="active">📺 Rejilla LCD DS</button>
+    <button id="btn-osd">ℹ️ Mostrar OSD</button>
+  </div>
+
+  <div class="ds-unit">
+    <!-- L / R Shoulder Triggers (clickable for channel zapping) -->
+    <div class="shoulder-bar">
+      <button class="shoulder-btn" id="btn-l" title="Canal anterior (Q)">L · CH-</button>
+      <button class="shoulder-btn" id="btn-r" title="Siguiente canal (E)">R · CH+</button>
+    </div>
+
+    <!-- TOP SCREEN HALF -->
+    <div class="ds-half ds-top">
+      <div class="speaker left">
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+      </div>
+
+      <div class="screen-bezel">
+        <div class="screen-wrap">
+          <canvas id="tv-canvas" class="ds-screen" width="256" height="192"></canvas>
+          <div class="lcd-grid"></div>
+        </div>
+      </div>
+
+      <div class="speaker right">
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+
+    <!-- HINGE -->
+    <div class="ds-hinge">
+      <div class="hinge-led">
+        <div class="led power" title="Power"></div>
+        <div class="led wifi" title="Offline RTC Mode"></div>
+      </div>
+      <div class="hinge-mic" title="Mic"></div>
+      <div class="hinge-brand">NINTENDO DS LITE</div>
+    </div>
+
+    <!-- BOTTOM SCREEN HALF -->
+    <div class="ds-half ds-bottom">
+      <div class="controls-left">
+        <div class="dpad">
+          <button class="up" id="d-up" title="Subir en guía">▲</button>
+          <button class="down" id="d-down" title="Bajar en guía">▼</button>
+          <button class="left" id="d-left" title="Canal anterior">◀</button>
+          <button class="right" id="d-right" title="Siguiente canal">▶</button>
+          <div class="center"></div>
+        </div>
+      </div>
+
+      <div class="screen-bezel">
+        <div class="screen-wrap">
+          <div class="touch-screen" id="touch-guide">
+            <div class="guide-header">
+              <span class="guide-title">DS CABLE · RTC LIVE</span>
+              <span class="guide-meta">
+                <span>SD 32GB</span>
+                <span id="rtc-clock">00:00:00</span>
+              </span>
+            </div>
+
+            <div class="now-bar">
+              <div class="now-top">
+                <span class="now-ch" id="now-ch">CH 02</span>
+                <span class="now-show" id="now-show">Cargando...</span>
+                <span class="now-time" id="now-rem">--m</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="now-progress"></div>
+              </div>
+            </div>
+
+            <div class="epg-times">
+              <div>CANAL</div>
+              <div id="slot-now">AHORA</div>
+              <div id="slot-next">DESPUÉS</div>
+            </div>
+
+            <div class="epg-list" id="epg-list"></div>
+
+            <div class="guide-footer">
+              <span>Toca un canal · L/R Zapping</span>
+              <span id="footer-status">OFFLINE RTC</span>
+            </div>
+          </div>
+          <div class="lcd-grid"></div>
+        </div>
+      </div>
+
+      <div class="controls-right">
+        <div class="abxy">
+          <button class="btn-x" id="btn-x" title="Info OSD">X</button>
+          <button class="btn-y" id="btn-y" title="Rejilla LCD">Y</button>
+          <button class="btn-a" id="btn-a" title="Sintonizar canal seleccionado">A</button>
+          <button class="btn-b" id="btn-b" title="Volver al canal actual">B</button>
+        </div>
+
+        <div class="sys-btns">
+          <div class="sys-btn-row">
+            <button id="btn-start" title="Silenciar / Activar Audio"></button>
+            <span>START</span>
+          </div>
+          <div class="sys-btn-row">
+            <button id="btn-select" title="Cambiar carcasa"></button>
+            <span>SELECT</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint">
+    Simulación a resolución nativa de Nintendo DS (<strong>256×192</strong>). Todos los canales están sincronizados con el <strong>reloj real (RTC)</strong>: si cambias de canal y vuelves después, la transmisión siguió avanzando.<br />
+    Controles: toca cualquier canal en la pantalla inferior, usa los botones de la DS o el teclado (<kbd>↑</kbd><kbd>↓</kbd> guía, <kbd>Enter</kbd> sintonizar, <kbd>Q</kbd>/<kbd>E</kbd> L/R zapping, <kbd>M</kbd> audio).
+  </div>
+
+<script>
+(() => {
+  // =========================================================
+  // 1. CHANNEL DEFINITIONS & RTC-SYNCED SCHEDULE (Offline TV)
+  // =========================================================
+  const CHANNELS = [
+    {
+      num: '02',
+      tag: 'TOONZ',
+      name: 'Saturday Toonz',
+      shows: [
+        { title: 'Astro Puppies (1968)', dur: 180 },
+        { title: 'Mega Duck Patrol', dur: 240 },
+        { title: 'Cereal Commercials', dur: 90 },
+        { title: 'Captain Pixel Show', dur: 210 }
+      ],
+      render: renderToonz,
+      notes: [261.63, 329.63, 392.00, 523.25, 392.00, 329.63]
+    },
+    {
+      num: '04',
+      tag: '90s ADS',
+      name: 'Retro Infomercials',
+      shows: [
+        { title: 'Turbo Slicer 3000!', dur: 150 },
+        { title: '90s Toy Blockbuster', dur: 120 },
+        { title: 'VHS Tape Club Offer', dur: 180 },
+        { title: 'Glow-in-Dark Putty', dur: 120 }
+      ],
+      render: renderAds,
+      notes: [220.00, 277.18, 329.63, 440.00]
+    },
+    {
+      num: '07',
+      tag: 'VHS OVA',
+      name: 'Midnight Anime VHS',
+      shows: [
+        { title: 'Neo-Tokyo Drift 1989', dur: 300 },
+        { title: 'Cyber Courier OVA 2', dur: 240 },
+        { title: 'Late Night Bumpers', dur: 90 },
+        { title: 'Starlight Mecha Ep.4', dur: 270 }
+      ],
+      render: renderAnime,
+      notes: [196.00, 233.08, 293.66, 349.23, 293.66, 233.08]
+    },
+    {
+      num: '11',
+      tag: 'ARCHIVE',
+      name: 'Public Domain Sci-Fi',
+      shows: [
+        { title: 'Apollo 11 Raw Reel', dur: 240 },
+        { title: 'Voyage to Red Planet', dur: 300 },
+        { title: '1974 Computer Lab', dur: 180 },
+        { title: 'Deep Space Telemetry', dur: 180 }
+      ],
+      render: renderSpace,
+      notes: [146.83, 220.00, 174.61, 130.81]
+    },
+    {
+      num: '13',
+      tag: 'WEATHER',
+      name: 'Local on the 8s',
+      shows: [
+        { title: 'Regional Doppler Map', dur: 180 },
+        { title: '5-Day Extended Outlook', dur: 180 },
+        { title: 'Coastal & Tropics', dur: 180 }
+      ],
+      render: renderWeather,
+      notes: [261.63, 293.66, 329.63, 392.00, 440.00, 392.00]
+    },
+    {
+      num: '21',
+      tag: 'CHIP-TV',
+      name: 'Lo-Fi Chiptune Jams',
+      shows: [
+        { title: '8-Bit Sunset Mix', dur: 240 },
+        { title: 'DS Homebrew Beats', dur: 240 },
+        { title: 'Midnight FM Synth', dur: 240 }
+      ],
+      render: renderMusic,
+      notes: [329.63, 392.00, 493.88, 587.33, 493.88, 392.00]
+    },
+    {
+      num: '99',
+      tag: 'TEST',
+      name: 'Station Test Card',
+      shows: [
+        { title: 'SMPTE Color Bars', dur: 600 },
+        { title: 'Broadcast Calibration', dur: 600 }
+      ],
+      render: renderTestCard,
+      notes: [440.00]
+    }
+  ];
+
+  // Calculate exact live show + elapsed seconds from Real-Time Clock
+  function getChannelState(ch, nowSec) {
+    const totalCycle = ch.shows.reduce((sum, s) => sum + s.dur, 0);
+    let pos = ((nowSec % totalCycle) + totalCycle) % totalCycle;
+    for (let i = 0; i < ch.shows.length; i++) {
+      const s = ch.shows[i];
+      if (pos < s.dur) {
+        const next = ch.shows[(i + 1) % ch.shows.length];
+        return {
+          show: s,
+          nextShow: next,
+          elapsed: pos,
+          remaining: s.dur - pos,
+          progress: pos / s.dur
+        };
+      }
+      pos -= s.dur;
+    }
+    return { show: ch.shows[0], nextShow: ch.shows[1] || ch.shows[0], elapsed: 0, remaining: ch.shows[0].dur, progress: 0 };
+  }
+
+  // =========================================================
+  // 2. STATE & UI REFERENCES
+  // =========================================================
+  let tunedIndex = 2;      // Start on CH 07 VHS OVA
+  let selectedIndex = 2;   // Cursor in guide
+  let osdTimer = 3.2;      // Seconds left for on-screen channel banner
+  let staticTimer = 0.28;  // Brief static burst when changing channels
+  let audioEnabled = false;
+
+  const canvas = document.getElementById('tv-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = 256, H = 192;
+
+  const elClock = document.getElementById('rtc-clock');
+  const elNowCh = document.getElementById('now-ch');
+  const elNowShow = document.getElementById('now-show');
+  const elNowRem = document.getElementById('now-rem');
+  const elNowProg = document.getElementById('now-progress');
+  const elEpgList = document.getElementById('epg-list');
+  const elFooterStatus = document.getElementById('footer-status');
+  const btnAudio = document.getElementById('btn-audio');
+  const btnShell = document.getElementById('btn-shell');
+  const btnLcd = document.getElementById('btn-lcd');
+
+  // =========================================================
+  // 3. RETRO WEB AUDIO SYNTH + STATIC ZAP
+  // =========================================================
+  let audioCtx = null;
+  let stepIndex = 0;
+  let lastAudioStep = 0;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function playStaticBurst() {
+    if (!audioEnabled || !audioCtx) return;
+    const duration = 0.14;
+    const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * 0.12;
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1800;
+    noise.connect(filter).connect(audioCtx.destination);
+    noise.start();
+  }
+
+  function tickRetroAudio(nowMs) {
+    if (!audioEnabled || !audioCtx || staticTimer > 0) return;
+    const ch = CHANNELS[tunedIndex];
+    const interval = ch.num === '99' ? 800 : ch.num === '13' ? 420 : 280;
+    if (nowMs - lastAudioStep < interval) return;
+    lastAudioStep = nowMs;
+
+    const freq = ch.notes[stepIndex % ch.notes.length];
+    stepIndex++;
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = ch.num === '99' ? 'sine' : ch.num === '13' ? 'triangle' : 'square';
+    osc.frequency.value = freq;
+
+    const vol = ch.num === '99' ? 0.025 : 0.03;
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + interval / 1000 * 0.9);
+
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + interval / 1000);
+  }
+
+  function toggleAudio() {
+    audioEnabled = !audioEnabled;
+    if (audioEnabled) {
+      ensureAudio();
+      playStaticBurst();
+      btnAudio.textContent = '🔊 Audio: ON';
+      btnAudio.classList.add('active');
+      elFooterStatus.textContent = 'AUDIO ON';
+    } else {
+      btnAudio.textContent = '🔇 Audio: OFF (activar)';
+      btnAudio.classList.remove('active');
+      elFooterStatus.textContent = 'OFFLINE RTC';
+    }
+  }
+
+  // =========================================================
+  // 4. CHANNEL SWITCHING & GUIDE RENDERING
+  // =========================================================
+  function tuneChannel(idx) {
+    tunedIndex = ((idx % CHANNELS.length) + CHANNELS.length) % CHANNELS.length;
+    selectedIndex = tunedIndex;
+    staticTimer = 0.22;
+    osdTimer = 3.2;
+    stepIndex = 0;
+    playStaticBurst();
+    updateGuideUI(true);
+  }
+
+  function moveSelection(delta) {
+    selectedIndex = ((selectedIndex + delta) % CHANNELS.length + CHANNELS.length) % CHANNELS.length;
+    updateGuideUI(true);
+  }
+
+  function buildEpgRows() {
+    elEpgList.innerHTML = '';
+    CHANNELS.forEach((ch, i) => {
+      const row = document.createElement('div');
+      row.className = 'epg-row';
+      row.dataset.index = i;
+      row.innerHTML = `
+        <div class="epg-ch">
+          <span>CH ${ch.num}</span>
+          <small>${ch.tag}</small>
+        </div>
+        <div class="epg-cell current"></div>
+        <div class="epg-cell next"></div>
+      `;
+      row.addEventListener('click', () => tuneChannel(i));
+      elEpgList.appendChild(row);
+    });
+  }
+
+  function fmtMMSS(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m}:${String(r).padStart(2, '0')}`;
+  }
+
+  function updateGuideUI(scrollToSelected = false) {
+    const now = new Date();
+    const nowSec = now.getTime() / 1000;
+    elClock.textContent = now.toTimeString().slice(0, 8);
+
+    const ch = CHANNELS[tunedIndex];
+    const st = getChannelState(ch, nowSec);
+    elNowCh.textContent = `CH ${ch.num} ${ch.tag}`;
+    elNowShow.textContent = st.show.title;
+    elNowRem.textContent = `-${fmtMMSS(st.remaining)}`;
+    elNowProg.style.width = `${Math.min(100, st.progress * 100).toFixed(1)}%`;
+
+    const rows = elEpgList.querySelectorAll('.epg-row');
+    rows.forEach((row, i) => {
+      const c = CHANNELS[i];
+      const cst = getChannelState(c, nowSec);
+      row.classList.toggle('tuned', i === tunedIndex);
+      row.classList.toggle('selected', i === selectedIndex);
+      row.querySelector('.current').textContent = cst.show.title;
+      row.querySelector('.next').textContent = cst.nextShow.title;
+      if (scrollToSelected && i === selectedIndex) {
+        row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    });
+  }
+
+  // =========================================================
+  // 5. PROCEDURAL 256x192 CHANNEL RENDERERS (RTC-SYNCED)
+  // =========================================================
+  function renderToonz(ctx, t, st) {
+    // Sky & retro pastel clouds
+    ctx.fillStyle = '#5fc7ff';
+    ctx.fillRect(0, 0, W, H);
+
+    // Sun with rotating rays
+    const sx = 210, sy = 38;
+    ctx.fillStyle = '#ffe552';
+    ctx.beginPath();
+    ctx.arc(sx, sy, 18, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Clouds scrolling based on RTC time t
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 4; i++) {
+      const cx = ((t * 14 + i * 75) % (W + 60)) - 30;
+      const cy = 26 + (i % 2) * 20;
+      ctx.fillRect(cx, cy, 30, 10);
+      ctx.fillRect(cx + 6, cy - 6, 18, 8);
+    }
+
+    // Rolling hills
+    ctx.fillStyle = '#3fb85b';
+    ctx.fillRect(0, 130, W, 62);
+    ctx.fillStyle = '#2d9946';
+    for (let x = 0; x < W; x += 32) {
+      const ox = (x - ((t * 36) % 32));
+      ctx.beginPath();
+      ctx.arc(ox + 16, 134, 22, Math.PI, 0);
+      ctx.fill();
+    }
+
+    // Bouncing retro cartoon character
+    const bounce = Math.abs(Math.sin(t * 5.2)) * 28;
+    const px = 90 + Math.sin(t * 1.4) * 35;
+    const py = 128 - bounce;
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath();
+    ctx.ellipse(px, 146, 16 - bounce * 0.2, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Body
+    ctx.fillStyle = '#ff595e';
+    ctx.fillRect(px - 14, py - 24, 28, 28);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(px - 9, py - 19, 7, 9);
+    ctx.fillRect(px + 2, py - 19, 7, 9);
+    ctx.fillStyle = '#111';
+    ctx.fillRect(px - 6, py - 15, 3, 4);
+    ctx.fillRect(px + 5, py - 15, 3, 4);
+    // Smile
+    ctx.fillRect(px - 6, py - 6, 12, 2);
+
+    // Cartoon network corner bug
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(194, 166, 54, 16);
+    ctx.fillStyle = '#ffe552';
+    ctx.font = 'bold 9px monospace';
+    ctx.fillText('TOONZ TV', 199, 177);
+  }
+
+  function renderAds(ctx, t, st) {
+    // Loud 90s infomercial background
+    const hue = (t * 45) % 360;
+    ctx.fillStyle = `hsl(${hue}, 70%, 28%)`;
+    ctx.fillRect(0, 0, W, H);
+
+    // Checkerboard floor
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    for (let y = 120; y < H; y += 16) {
+      for (let x = 0; x < W; x += 16) {
+        if (((x + y) / 16) % 2 === 0) ctx.fillRect(x, y, 16, 16);
+      }
+    }
+
+    // Rotating starburst badge
+    const cx = 186, cy = 76;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(t * 1.4);
+    ctx.fillStyle = '#ffeb3b';
+    for (let i = 0; i < 12; i++) {
+      ctx.rotate(Math.PI / 6);
+      ctx.fillRect(-26, -7, 52, 14);
+    }
+    ctx.restore();
+
+    ctx.fillStyle = '#d50000';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('$19.99', 162, 81);
+
+    // Product box
+    const bob = Math.sin(t * 4) * 5;
+    ctx.fillStyle = '#00e5ff';
+    ctx.fillRect(30, 56 + bob, 86, 68);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(30, 56 + bob, 86, 68);
+    ctx.fillStyle = '#0a1438';
+    ctx.font = 'bold 10px monospace';
+    ctx.fillText('AS SEEN', 48, 84 + bob);
+    ctx.fillText('ON DS!!', 50, 99 + bob);
+
+    // Flashing call now bar
+    ctx.fillStyle = Math.floor(t * 3) % 2 === 0 ? '#d50000' : '#ff6d00';
+    ctx.fillRect(0, 152, W, 40);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('CALL NOW: 1-800-555-0199', 26, 169);
+    ctx.font = '9px monospace';
+    ctx.fillText(st.show.title.toUpperCase(), 26, 183);
+  }
+
+  function renderAnime(ctx, t, st) {
+    // 80s OVA night gradient
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0d0628');
+    g.addColorStop(0.55, '#3b1053');
+    g.addColorStop(1, '#c93b6b');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // Big retro moon
+    ctx.fillStyle = '#ffd1dc';
+    ctx.beginPath();
+    ctx.arc(190, 56, 26, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Parallax city skyline
+    ctx.fillStyle = '#120826';
+    const buildings = [32, 58, 44, 74, 38, 66, 52, 80, 42, 60];
+    for (let i = 0; i < 12; i++) {
+      const bx = ((i * 28 - (t * 18) % 28));
+      const bh = buildings[i % buildings.length];
+      ctx.fillRect(bx, 134 - bh, 24, bh + 10);
+      // Lit windows
+      ctx.fillStyle = '#ffe082';
+      for (let wy = 138 - bh; wy < 128; wy += 9) {
+        if ((i + wy) % 3 !== 0) ctx.fillRect(bx + 4, wy, 4, 4);
+        if ((i + wy) % 2 === 0) ctx.fillRect(bx + 14, wy, 4, 4);
+      }
+      ctx.fillStyle = '#120826';
+    }
+
+    // Highway floor
+    ctx.fillStyle = '#1b0d33';
+    ctx.fillRect(0, 134, W, 58);
+    ctx.strokeStyle = '#ff5ca8';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 6; i++) {
+      const y = 138 + i * 10;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+
+    // VHS tracking bar + timestamp
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.font = 'bold 9px monospace';
+    ctx.fillText(`PLAY ▶  SP   ${fmtMMSS(st.elapsed)}`, 10, 18);
+
+    // Yellow anime fansub bar
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(14, 162, W - 28, 20);
+    ctx.fillStyle = '#ffe96b';
+    ctx.font = 'bold 10px monospace';
+    const subs = [
+      '"We have to reach Neo-Shibuya..."',
+      '"The signal is coming from Sector 7!"',
+      '"Don\'t look back now, pilot."',
+      '"It\'s already past midnight..."'
+    ];
+    const line = subs[Math.floor(t / 4) % subs.length];
+    ctx.fillText(line, 22, 175);
+  }
+
+  function renderSpace(ctx, t, st) {
+    ctx.fillStyle = '#04070f';
+    ctx.fillRect(0, 0, W, H);
+
+    // Starfield
+    for (let i = 0; i < 48; i++) {
+      const sx = ((i * 53 + t * (6 + (i % 5) * 4)) % W);
+      const sy = (i * 37) % H;
+      ctx.fillStyle = i % 3 === 0 ? '#9cc4ff' : '#ffffff';
+      ctx.fillRect(W - sx, sy, i % 4 === 0 ? 2 : 1, 1);
+    }
+
+    // Retro wireframe planet
+    const cx = 128, cy = 94, r = 42;
+    ctx.strokeStyle = '#4ef2a1';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + i * 14, Math.sqrt(Math.max(0, r * r - (i * 14) ** 2)), 4, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    const rot = (t * 0.6) % Math.PI;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, Math.abs(Math.cos(rot)) * r, r, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // NASA-style telemetry HUD
+    ctx.fillStyle = '#4ef2a1';
+    ctx.font = '9px monospace';
+    ctx.fillText('ARCHIVE REEL // 16MM', 8, 16);
+    ctx.fillText(`ORBIT ${(t * 3.1 % 360).toFixed(1)} DEG`, 8, 182);
+    ctx.fillText('PUBLIC DOMAIN', 176, 182);
+  }
+
+  function renderWeather(ctx, t, st) {
+    // Classic 90s Weather Channel palette
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0c2366');
+    g.addColorStop(1, '#1a529e');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // Header
+    ctx.fillStyle = '#f5b82e';
+    ctx.fillRect(0, 0, W, 24);
+    ctx.fillStyle = '#091847';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('LOCAL FORECAST · DS METEO', 10, 16);
+
+    // Radar box
+    ctx.fillStyle = '#0b3822';
+    ctx.fillRect(12, 34, 126, 98);
+    ctx.strokeStyle = '#7cd4ff';
+    ctx.strokeRect(12, 34, 126, 98);
+
+    // Moving storm blob
+    const bx = 30 + ((t * 10) % 85);
+    const by = 60 + Math.sin(t) * 14;
+    ctx.fillStyle = '#38d94d';
+    ctx.beginPath(); ctx.arc(bx, by, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffe135';
+    ctx.beginPath(); ctx.arc(bx + 4, by, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff4040';
+    ctx.beginPath(); ctx.arc(bx + 6, by, 5, 0, Math.PI * 2); ctx.fill();
+
+    // Temp readout
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 26px monospace';
+    ctx.fillText('24°C', 152, 72);
+    ctx.font = '10px monospace';
+    ctx.fillStyle = '#b9e3ff';
+    ctx.fillText('HUMIDITY: 62%', 150, 94);
+    ctx.fillText('WIND: NE 12KT', 150, 110);
+    ctx.fillText('PRESS: 1014MB', 150, 126);
+
+    // Scrolling ticker
+    ctx.fillStyle = '#07143a';
+    ctx.fillRect(0, 154, W, 38);
+    ctx.fillStyle = '#ffe55c';
+    ctx.font = 'bold 10px monospace';
+    const msg = 'PARTLY CLOUDY TONIGHT · MILD BREEZE · PERFECT WEATHER FOR PLAYING NINTENDO DS LITE ·   ';
+    const offset = (t * 36) % (msg.length * 6);
+    ctx.fillText(msg + msg, -offset, 176);
+  }
+
+  function renderMusic(ctx, t, st) {
+    ctx.fillStyle = '#120c1f';
+    ctx.fillRect(0, 0, W, H);
+
+    // Equalizer bars
+    const bars = 16;
+    for (let i = 0; i < bars; i++) {
+      const amp = (Math.sin(t * 6 + i * 0.7) * 0.5 + 0.5) * 84 + 14;
+      const x = 14 + i * 14.5;
+      ctx.fillStyle = i % 2 === 0 ? '#00f5d4' : '#f15bb5';
+      ctx.fillRect(x, 140 - amp, 10, amp);
+    }
+
+    // MTV-style lower third chyron
+    ctx.fillStyle = 'rgba(0,0,0,0.72)';
+    ctx.fillRect(0, 146, W, 46);
+    ctx.fillStyle = '#fee440';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('NOW PLAYING:', 10, 162);
+    ctx.fillStyle = '#fff';
+    ctx.font = '10px monospace';
+    ctx.fillText(st.show.title, 10, 178);
+  }
+
+  function renderTestCard(ctx, t, st) {
+    const colors = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'];
+    const bw = W / colors.length;
+    colors.forEach((c, i) => {
+      ctx.fillStyle = c;
+      ctx.fillRect(i * bw, 0, Math.ceil(bw), 136);
+    });
+    ctx.fillStyle = '#111';
+    ctx.fillRect(0, 136, W, 56);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText('DS-TV CALIBRATION', 62, 160);
+    ctx.font = '10px monospace';
+    ctx.fillText(`256x192 · RTC ${new Date().toTimeString().slice(0, 8)}`, 54, 178);
+  }
+
+  function renderStatic(ctx) {
+    const img = ctx.createImageData(W, H);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = (Math.random() * 255) | 0;
+      d[i] = d[i + 1] = d[i + 2] = v;
+      d[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  function renderOsd(ctx, ch, st) {
+    // Classic green CRT TV OSD in top-left
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+    ctx.fillRect(8, 8, 168, 34);
+    ctx.strokeStyle = '#38ff7a';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(8, 8, 168, 34);
+
+    ctx.fillStyle = '#38ff7a';
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText(`CH ${ch.num}  ${ch.tag}`, 15, 23);
+    ctx.fillStyle = '#d8ffe5';
+    ctx.font = '9px monospace';
+    ctx.fillText(st.show.title.slice(0, 24), 15, 36);
+  }
+
+  // =========================================================
+  // 6. MAIN LOOP (~20 FPS like real DS .dpg video!)
+  // =========================================================
+  let lastFrame = performance.now();
+  let lastGuideUpdate = 0;
+
+  function loop(now) {
+    requestAnimationFrame(loop);
+
+    const dt = (now - lastFrame) / 1000;
+    if (dt < 0.045) return; // ~22 fps authentic DS playback feel
+    lastFrame = now;
+
+    if (staticTimer > 0) staticTimer = Math.max(0, staticTimer - dt);
+    if (osdTimer > 0) osdTimer = Math.max(0, osdTimer - dt);
+
+    const nowSec = Date.now() / 1000;
+    const ch = CHANNELS[tunedIndex];
+    const st = getChannelState(ch, nowSec);
+
+    if (staticTimer > 0) {
+      renderStatic(ctx);
+    } else {
+      ch.render(ctx, nowSec, st);
+      // Subtle VHS scanline shimmer
+      ctx.fillStyle = 'rgba(0,0,0,0.08)';
+      for (let y = 0; y < H; y += 2) {
+        ctx.fillRect(0, y, W, 1);
+      }
+    }
+
+    if (osdTimer > 0) {
+      renderOsd(ctx, ch, st);
+    }
+
+    tickRetroAudio(now);
+
+    if (now - lastGuideUpdate > 500) {
+      lastGuideUpdate = now;
+      updateGuideUI(false);
+    }
+  }
+
+  // =========================================================
+  // 7. INPUT WIRING (Buttons, Toolbar, Keyboard)
+  // =========================================================
+  document.getElementById('d-up').addEventListener('click', () => moveSelection(-1));
+  document.getElementById('d-down').addEventListener('click', () => moveSelection(1));
+  document.getElementById('d-left').addEventListener('click', () => tuneChannel(tunedIndex - 1));
+  document.getElementById('d-right').addEventListener('click', () => tuneChannel(tunedIndex + 1));
+  document.getElementById('btn-l').addEventListener('click', () => tuneChannel(tunedIndex - 1));
+  document.getElementById('btn-r').addEventListener('click', () => tuneChannel(tunedIndex + 1));
+  document.getElementById('btn-a').addEventListener('click', () => tuneChannel(selectedIndex));
+  document.getElementById('btn-b').addEventListener('click', () => { selectedIndex = tunedIndex; updateGuideUI(true); });
+  document.getElementById('btn-x').addEventListener('click', () => { osdTimer = 3.2; });
+  document.getElementById('btn-y').addEventListener('click', () => toggleLcd());
+  document.getElementById('btn-start').addEventListener('click', toggleAudio);
+  document.getElementById('btn-select').addEventListener('click', toggleShell);
+
+  btnAudio.addEventListener('click', toggleAudio);
+  document.getElementById('btn-osd').addEventListener('click', () => { osdTimer = 3.5; });
+
+  function toggleShell() {
+    const onyx = document.body.classList.toggle('theme-onyx');
+    btnShell.textContent = onyx ? '🎨 Carcasa: Onyx Black' : '🎨 Carcasa: Polar White';
+  }
+  btnShell.addEventListener('click', toggleShell);
+
+  function toggleLcd() {
+    const off = document.body.classList.toggle('no-lcd');
+    btnLcd.classList.toggle('active', !off);
+  }
+  btnLcd.addEventListener('click', toggleLcd);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowUp') { e.preventDefault(); moveSelection(-1); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); moveSelection(1); }
+    else if (e.key === 'Enter' || e.key.toLowerCase() === 'z') { tuneChannel(selectedIndex); }
+    else if (e.key.toLowerCase() === 'q' || e.key === 'ArrowLeft') { tuneChannel(tunedIndex - 1); }
+    else if (e.key.toLowerCase() === 'e' || e.key === 'ArrowRight') { tuneChannel(tunedIndex + 1); }
+    else if (e.key.toLowerCase() === 'm') { toggleAudio(); }
+  });
+
+  // Boot!
+  buildEpgRows();
+  updateGuideUI(true);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

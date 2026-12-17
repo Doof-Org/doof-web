@@ -56,7 +56,7 @@
   };
 
   const NOMBRE = 'Javier';
-  const VERSION = '2026.12.17-c8d4638b50';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
+  const VERSION = '2026.12.17-6f57ad55e6';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
   const MAX_MENSAJES = 200;
   const MAX_BYTES = 25 * 1024 * 1024;
   const ES_REMOTO = location.hostname.endsWith('.github.io');
@@ -94,7 +94,7 @@
   const ESPERA_TARDIA_MINI_MS = 7 * 60 * 1000;
   const CLAVE_CHAT_MINI = 'mini_chat_actual';
   const MINI_CON_CONFIRMACION = new Set(['encender', 'modo_seguro', 'modo_normal']);
-  const TITULOS_DE_VISTA = { luz: 'Luz de la casa', pc: 'La PC', usdt: 'USDT', radio: 'Radio', presencia: 'Presencia', novedades: 'Novedades', agentes: 'Agentes', mini: 'Charlene', 'agente-p': 'Agente P', investigador: 'Investigador' };
+  const TITULOS_DE_VISTA = { luz: 'Luz de la casa', pc: 'La PC', usdt: 'USDT', radio: 'Radio', demos: 'Demos', presencia: 'Presencia', novedades: 'Novedades', agentes: 'Agentes', mini: 'Charlene', 'agente-p': 'Agente P', investigador: 'Investigador' };
 
   // Los botones que manda Telegram no tienen callback acá: se convierten al texto que el router
   // ya sabe interpretar. Es la misma tabla de static/mente.html, a propósito.
@@ -587,7 +587,7 @@
       } else if (novedad && /^[0-9a-f]{12}$/.test(novedad)) {
         history.replaceState(history.state, '', location.pathname);
         abrirNovedad(novedad);
-      } else if (['luz', 'usdt', 'radio', 'pc', 'agentes', 'novedades', 'investigador'].includes(params.get('seccion'))) {
+      } else if (['luz', 'usdt', 'radio', 'demos', 'pc', 'agentes', 'novedades', 'investigador'].includes(params.get('seccion'))) {
         // El menú de la bandeja de la PC: "Luz" y "USDT" abren la ventana ya en esa sección.
         const seccion = params.get('seccion');
         history.replaceState(history.state, '', location.pathname);
@@ -1125,6 +1125,7 @@
     $('#vista-pc').classList.toggle('activa', S.vista === 'pc');
     $('#vista-usdt').classList.toggle('activa', S.vista === 'usdt');
     $('#vista-radio')?.classList.toggle('activa', S.vista === 'radio');      // la pinta radio.js, que mira body[data-vista]
+    $('#vista-demos')?.classList.toggle('activa', S.vista === 'demos');      // la pinta demos.js, que mira body[data-vista]
     $('#vista-presencia').classList.toggle('activa', S.vista === 'presencia');
     $('#vista-novedades').classList.toggle('activa', S.vista === 'novedades');
     $('#vista-agentes').classList.toggle('activa', S.vista === 'agentes');
@@ -1369,6 +1370,7 @@
       H.capas.length = 0;
       cerrarVisorUI();
       cerrarPdfUI();
+      cerrarArchivoAgenteUI();
       cerrarHojasUI();
       if (S.vista !== 'inicio') irAInicioUI();
       avisar('Atrás otra vez para salir');
@@ -1379,6 +1381,7 @@
     const capa = H.capas.pop();
     if (capa === 'visor') cerrarVisorUI();
     else if (capa === 'pdf') cerrarPdfUI();
+    else if (capa === 'archivo-agente') cerrarArchivoAgenteUI();
     else if (capa === 'hoja') cerrarHojasUI();
     else if (capa === 'vista') volverUI();
   }
@@ -1388,6 +1391,7 @@
     const tope = H.capas[H.capas.length - 1];
     if (tope === 'visor') cerrarVisor();
     else if (tope === 'pdf') cerrarPdf();
+    else if (tope === 'archivo-agente') cerrarArchivoAgente();
     else if (tope === 'hoja') cerrarHojas();
     else if (S.vista !== 'inicio') volver();
   }
@@ -1430,6 +1434,7 @@
     if (vista === 'luz') pintarLuz();
     else if (vista === 'usdt') pintarUsdt();
     else if (vista === 'radio') { /* radio.js entra solo al ver body[data-vista="radio"] */ }
+    else if (vista === 'demos') { /* demos.js entra solo al ver body[data-vista="demos"] */ }
     else if (vista === 'presencia') pintarPresencia();
     else if (vista === 'novedades') pintarNovedades();
     else if (vista === 'agentes') pintarAgentes();
@@ -2320,9 +2325,11 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
       A.boton.disabled = false;
       A.nota.textContent = 'Pide tu huella antes de enviar. La respuesta llega por el chat.';
     } else {
-      A.esperaTexto.textContent = (d.agente !== 'claude_code' && d.agente !== 'antigravity')
-        ? 'A este agente solo se le puede leer.'
-        : 'Sigue trabajando — podrás responderle aquí apenas termine.';
+      A.esperaTexto.textContent = d.fallido
+        ? 'Este pedido falló antes de abrir la sesión. Vuelve atrás para intentarlo de nuevo.'
+        : (d.agente !== 'claude_code' && d.agente !== 'antigravity')
+          ? 'A este agente solo se le puede leer.'
+          : 'Sigue trabajando — podrás responderle aquí apenas termine.';
     }
   }
 
@@ -2413,11 +2420,186 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     return partes.join(' · ');
   }
 
+  // ---------------------------------------------------------------- visor de archivos de agente
+  const VA = { entrega: 0, blobUrl: null, blob: null, nombre: '', texto: '', modoVista: true, iniciado: false };
+
+  function limpiarArchivoAgente() {
+    if (VA.blobUrl) { URL.revokeObjectURL(VA.blobUrl); VA.blobUrl = null; }
+    VA.blob = null;
+    VA.texto = '';
+  }
+
+  function cerrarArchivoAgenteUI() {
+    VA.entrega += 1;
+    limpiarArchivoAgente();
+    const sec = $('#visor-archivo-agente');
+    if (sec) sec.hidden = true;
+    const cuerpo = $('#ag-visor-cuerpo');
+    if (cuerpo) cuerpo.replaceChildren();
+  }
+
+  function cerrarArchivoAgente() {
+    const i = H.capas.lastIndexOf('archivo-agente');
+    cerrarArchivoAgenteUI();
+    if (i >= 0) quitarCapas(H.capas.length - i);
+  }
+
+  function descargarBlob(blob, nombre) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nombre || 'archivo';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  function iniciarVisorArchivoAgente() {
+    if (VA.iniciado) return;
+    VA.iniciado = true;
+    $('#ag-visor-cerrar')?.addEventListener('click', cerrarArchivoAgente);
+    $('#ag-visor-guardar')?.addEventListener('click', () => {
+      if (VA.blob) descargarBlob(VA.blob, VA.nombre);
+    });
+    $('#ag-visor-copiar')?.addEventListener('click', async () => {
+      if (!VA.texto) return;
+      const ok = await copiarTexto(VA.texto);
+      avisar(ok ? 'Contenido copiado' : 'No pude copiar');
+    });
+    $('#ag-visor-abrir')?.addEventListener('click', () => {
+      if (!VA.blob) return;
+      const url = URL.createObjectURL(VA.blob);
+      window.open(url, '_blank', 'noopener,noreferrer');
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    });
+  }
+
+  async function abrirArchivoAgente(sessionId, archivo) {
+    iniciarVisorArchivoAgente();
+    const url = `${S.base}/api/agentes/${encodeURIComponent(sessionId)}/archivo/${encodeURIComponent(archivo.id)}`;
+    if (archivo.tipo === 'pdf') {
+      verPdf({ url, titulo: archivo.nombre, nombre: archivo.nombre });
+      return;
+    }
+    if (archivo.tipo === 'archivo') {
+      try {
+        avisar(`Descargando ${archivo.nombre}…`);
+        const r = await fetch(url, { headers: S.token ? { 'X-Doof-Token': S.token } : {}, referrerPolicy: 'no-referrer', cache: 'no-store' });
+        if (!r.ok) throw new Error('archivo no disponible');
+        descargarBlob(await r.blob(), archivo.nombre);
+      } catch (e) {
+        avisar(e.message || 'No pude descargar el archivo');
+      }
+      return;
+    }
+
+    const entrega = ++VA.entrega;
+    limpiarArchivoAgente();
+    VA.nombre = archivo.nombre || 'archivo';
+    VA.modoVista = true;
+    const sec = $('#visor-archivo-agente');
+    const cuerpo = $('#ag-visor-cuerpo');
+    const btnToggle = $('#ag-visor-toggle');
+    const btnAbrir = $('#ag-visor-abrir');
+    const btnCopiar = $('#ag-visor-copiar');
+    $('#ag-visor-titulo').textContent = VA.nombre;
+    $('#ag-visor-meta').textContent = archivo.tamano ? pesoLegible(archivo.tamano) : '';
+    btnToggle.hidden = true;
+    btnAbrir.hidden = true;
+    btnCopiar.hidden = true;
+    cuerpo.replaceChildren(elemento('div', 'ag-visor-estado', 'Cargando archivo…'));
+    sec.hidden = false;
+    if (!H.capas.includes('archivo-agente')) empujarCapa('archivo-agente');
+
+    try {
+      const r = await fetch(url, { headers: S.token ? { 'X-Doof-Token': S.token } : {}, referrerPolicy: 'no-referrer', cache: 'no-store' });
+      if (!r.ok) {
+        let motivo = '';
+        try { motivo = (await r.json()).error || ''; } catch (_) {}
+        throw new Error(motivo || ('error ' + r.status));
+      }
+      if (archivo.tipo === 'imagen') {
+        const blob = await r.blob();
+        if (entrega !== VA.entrega) return;
+        VA.blob = blob;
+        VA.blobUrl = URL.createObjectURL(blob);
+        const wrap = elemento('div', 'ag-visor-img-wrap');
+        const img = document.createElement('img');
+        img.src = VA.blobUrl;
+        img.alt = VA.nombre;
+        wrap.appendChild(img);
+        cuerpo.replaceChildren(wrap);
+        btnAbrir.hidden = false;
+        return;
+      }
+
+      const texto = await r.text();
+      if (entrega !== VA.entrega) return;
+      VA.texto = texto;
+      const mime = archivo.tipo === 'html'
+        ? (archivo.ext === '.svg' ? 'image/svg+xml;charset=utf-8' : 'text/html;charset=utf-8')
+        : 'text/plain;charset=utf-8';
+      VA.blob = new Blob([texto], { type: mime });
+      btnCopiar.hidden = false;
+
+      if (archivo.tipo === 'html') {
+        const iframe = document.createElement('iframe');
+        iframe.className = 'ag-visor-iframe';
+        iframe.setAttribute('sandbox', 'allow-scripts');
+        iframe.setAttribute('referrerpolicy', 'no-referrer');
+        iframe.title = VA.nombre;
+        iframe.srcdoc = archivo.ext === '.svg' && !/<html[\s>]/i.test(texto)
+          ? `<!doctype html><html><body style="margin:0;padding:16px;background:#0f1117;display:flex;justify-content:center;align-items:center;min-height:100vh;box-sizing:border-box;">${texto}</body></html>`
+          : texto;
+        const pre = elemento('pre', 'ag-visor-pre', texto);
+        pre.hidden = true;
+        cuerpo.replaceChildren(iframe, pre);
+        btnAbrir.hidden = false;
+        btnToggle.hidden = false;
+        btnToggle.textContent = 'Código';
+        btnToggle.onclick = () => {
+          VA.modoVista = !VA.modoVista;
+          iframe.hidden = !VA.modoVista;
+          pre.hidden = VA.modoVista;
+          btnToggle.textContent = VA.modoVista ? 'Código' : 'Vista previa';
+        };
+      } else if (archivo.ext === '.md') {
+        const mdWrap = elemento('div', 'ag-visor-md');
+        mdWrap.appendChild(renderMarkdown(texto));
+        const pre = elemento('pre', 'ag-visor-pre', texto);
+        pre.hidden = true;
+        cuerpo.replaceChildren(mdWrap, pre);
+        btnToggle.hidden = false;
+        btnToggle.textContent = 'Código';
+        btnToggle.onclick = () => {
+          VA.modoVista = !VA.modoVista;
+          mdWrap.hidden = !VA.modoVista;
+          pre.hidden = VA.modoVista;
+          btnToggle.textContent = VA.modoVista ? 'Código' : 'Vista';
+        };
+      } else {
+        cuerpo.replaceChildren(elemento('pre', 'ag-visor-pre', texto));
+      }
+    } catch (e) {
+      if (entrega !== VA.entrega) return;
+      cuerpo.replaceChildren(elemento('div', 'ag-visor-estado error', 'No pude abrir el archivo: ' + (e.message || 'error')));
+    }
+  }
+
   function filaAgente(a) {
-    const b = elemento('button', 'agente-fila' + (a.estado === 'trabajando' ? ' trabajando' : ''));
+    const alertaTipo = a.alerta && a.alerta.tipo;
+    const clases = ['agente-fila'];
+    if (a.estado === 'trabajando') clases.push('trabajando');
+    else if (alertaTipo) clases.push('con-alerta', 'alerta-' + alertaTipo);
+    const b = elemento('button', clases.join(' '));
     b.type = 'button';
     const texto = elemento('span', 'agente-texto');
     texto.append(elemento('b', '', a.nombre), elemento('small', '', metaAgente(a)));
+    if (a.alerta && a.alerta.texto) {
+      const chip = elemento('span', 'agente-alerta-chip' + (alertaTipo === 'capacidad' ? ' capacidad' : ''), a.alerta.texto);
+      texto.append(chip);
+    }
     b.append(elemento('i', 'agente-punto'), texto);
     b.addEventListener('click', () => { A.abierto = a.id; A.detalle = null; A.detalleFalla = null; pintarAgentes(); cargarAgentes(); });
     return b;
@@ -2446,9 +2628,20 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
       return;
     }
     const trabajando = d.estado === 'trabajando';
-    const cab = elemento('div', 'agente-cab' + (trabajando ? ' trabajando' : ''));
+    const err = d.error || null;
+    const cabClases = ['agente-cab'];
+    if (trabajando) cabClases.push('trabajando');
+    else if (err) cabClases.push('con-alerta', 'alerta-' + (err.tipo || 'error'));
+    const cab = elemento('div', cabClases.join(' '));
     const estadoFila = elemento('div', 'agente-estado-fila');
-    estadoFila.append(elemento('i', 'agente-punto'), elemento('span', '', `${trabajando ? 'Trabajando' : 'Libre'} · ${d.hace}`));
+    const estadoEtiqueta = trabajando
+      ? 'Trabajando'
+      : err
+        ? (err.tipo === 'cuota' ? 'Sin cuota' : err.tipo === 'capacidad' ? 'Sin capacidad' : 'Con error')
+        : d.pregunta
+          ? 'Esperando respuesta'
+          : 'Libre';
+    estadoFila.append(elemento('i', 'agente-punto'), elemento('span', '', `${estadoEtiqueta} · ${d.hace}`));
     cab.append(elemento('h2', 'agente-titulo', d.nombre), estadoFila);
     if (trabajando && d.actividad) {
       const act = elemento('div', 'agente-actividad');
@@ -2456,6 +2649,35 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
       cab.appendChild(act);
     }
     wrap.appendChild(cab);
+
+    if (err) {
+      const banner = elemento('div', 'agente-banner ' + (err.tipo || 'error'));
+      const bcab = elemento('div', 'agente-banner-cab');
+      bcab.appendChild(elemento('span', 'agente-banner-titulo', err.titulo || 'Error en el agente'));
+      if (err.reinicia_en) bcab.appendChild(elemento('span', 'agente-banner-badge', `Reinicia en ${err.reinicia_en}`));
+      else if (err.reintentando) bcab.appendChild(elemento('span', 'agente-banner-badge', 'Reintentando'));
+      banner.appendChild(bcab);
+      if (err.detalle) banner.appendChild(elemento('p', 'agente-banner-texto', err.detalle));
+      wrap.appendChild(banner);
+    }
+
+    if (d.pregunta && d.pregunta.preguntas && d.pregunta.preguntas.length) {
+      const bp = elemento('div', 'agente-banner pregunta');
+      bp.appendChild(elemento('span', 'agente-banner-titulo', 'El agente está esperando tu respuesta'));
+      const ol = elemento('ol', 'agente-pregunta-lista');
+      for (const q of d.pregunta.preguntas) {
+        const li = elemento('li', '');
+        li.appendChild(elemento('div', '', q.texto));
+        if (q.opciones && q.opciones.length) {
+          const opts = elemento('div', 'agente-pregunta-opciones');
+          for (const op of q.opciones) opts.appendChild(elemento('span', 'agente-pregunta-opt', op));
+          li.appendChild(opts);
+        }
+        ol.appendChild(li);
+      }
+      bp.appendChild(ol);
+      wrap.appendChild(bp);
+    }
 
     if (d.pasos && d.pasos.length) {
       const hechos = d.pasos.filter((p) => p.estado === 'done').length;
@@ -2473,10 +2695,26 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
       wrap.appendChild(tarjetaPasos);
     }
 
-    if (d.archivos && d.archivos.length) {
+    const disponibles = Array.isArray(d.archivos_disponibles) ? d.archivos_disponibles : [];
+    const nombresDisp = new Set(disponibles.map((f) => f.nombre));
+    const extras = (d.archivos || []).filter((n) => !nombresDisp.has(n));
+    if (disponibles.length || extras.length) {
       const filaArch = elemento('div', 'agente-archivos');
-      filaArch.appendChild(elemento('span', 'agente-archivos-lbl', 'Archivos tocados'));
-      for (const nombre of d.archivos) filaArch.appendChild(elemento('code', 'md-archivo', nombre));
+      filaArch.appendChild(elemento('span', 'agente-archivos-lbl', disponibles.length ? 'Archivos' : 'Archivos tocados'));
+      const etiquetaTipo = { html: 'HTML', pdf: 'PDF', imagen: 'IMG', texto: 'VER', archivo: 'BAJAR' };
+      for (const f of disponibles) {
+        const btn = elemento('button', 'agente-archivo-btn tipo-' + (f.tipo || 'archivo'));
+        btn.type = 'button';
+        btn.title = f.tipo === 'archivo' ? `Descargar ${f.nombre}` : `Abrir ${f.nombre}`;
+        btn.append(
+          elemento('span', 'agente-archivo-tipo', etiquetaTipo[f.tipo] || 'VER'),
+          elemento('span', '', f.nombre),
+        );
+        if (f.tamano) btn.appendChild(elemento('span', 'agente-archivo-tam', pesoLegible(f.tamano)));
+        btn.addEventListener('click', () => abrirArchivoAgente(d.id, f));
+        filaArch.appendChild(btn);
+      }
+      for (const nombre of extras) filaArch.appendChild(elemento('code', 'md-archivo', nombre));
       wrap.appendChild(filaArch);
     }
 
@@ -2487,7 +2725,10 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
       hilo.appendChild(yo);
     }
 
-    const msgs = d.mensajes && d.mensajes.length ? d.mensajes : (d.resultado ? [d.resultado] : []);
+    const msgs = d.mensajes && d.mensajes.length ? d.mensajes.slice() : (d.resultado ? [d.resultado] : []);
+    if (msgs.length && d.resultado && d.resultado.length > msgs[msgs.length - 1].length) {
+      msgs[msgs.length - 1] = d.resultado;
+    }
     if (msgs.length > 2) {
       const mas = elemento('details', 'agente-mas');
       mas.append(elemento('summary', '', `Avances anteriores del turno (${msgs.length - 1})`));
@@ -2506,8 +2747,19 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     const ultimo = elemento('div', 'agente-resultado principal');
     const etiquetaIA = elemento('span', 'agente-rol', trabajando ? 'Lo último que dijo' : 'Respuesta');
     ultimo.appendChild(etiquetaIA);
-    if (msgs.length) ultimo.append(renderMarkdown(msgs[msgs.length - 1]));
-    else ultimo.append(elemento('p', 'agente-vacio', trabajando ? 'Sigue en eso: todavía no ha escrito texto en este turno.' : 'No dejó ningún texto.'));
+    if (msgs.length) {
+      ultimo.append(renderMarkdown(msgs[msgs.length - 1]));
+      if (d.recortado) {
+        ultimo.append(elemento('p', 'agente-recortado-nota', 'Respuesta muy larga: se muestran los primeros 30 000 caracteres.'));
+      }
+    } else {
+      ultimo.append(elemento('p', 'agente-vacio',
+        trabajando
+          ? 'Sigue en eso: todavía no ha escrito texto en este turno.'
+          : err
+            ? 'No pudo responder debido al error indicado arriba.'
+            : 'No dejó ningún texto.'));
+    }
     hilo.appendChild(ultimo);
     wrap.appendChild(hilo);
   }
@@ -3370,10 +3622,57 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     if (S.vista === 'presencia') pintarPresencia();
   }
 
+  async function cambiarVigilarPresencia(activo) {
+    S.presenciaCambiando = true;
+    S.presenciaFalloModo = null;
+    pintarPresencia();
+    try {
+      S.presencia = await api('/presencia/vigilar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ activo }),
+      }, TIEMPO_LUZ_MS);
+      S.presenciaFalla = null;
+      S.presenciaLeida = new Date();
+    } catch (e) {
+      if (e.status === 401) return;
+      S.presenciaFalloModo = textoDeFalla(e);
+    } finally {
+      S.presenciaCambiando = false;
+    }
+    if (S.vista === 'presencia') pintarPresencia();
+  }
+
+  async function etiquetarDispositivoPresencia(mac, accion, nombre = '') {
+    try {
+      S.presencia = await api('/presencia/dispositivo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mac, accion, nombre }),
+      }, TIEMPO_LUZ_MS);
+      S.presenciaLeida = new Date();
+      if (S.vista === 'presencia') pintarPresencia();
+    } catch (e) {
+      if (e.status !== 401) {
+        S.presenciaFalloModo = textoDeFalla(e);
+        if (S.vista === 'presencia') pintarPresencia();
+      }
+    }
+  }
+
   function encabezadoPresencia() {
     const d = S.presencia;
-    if (S.presenciaFalla) return encabezadoCasa('', 'No sé dónde estás', textoDeFalla(S.presenciaFalla));
-    if (!d) return encabezadoCasa('', 'Buscándote…', '');
+    if (S.presenciaFalla) return encabezadoCasa('', 'No sé si hay alguien', textoDeFalla(S.presenciaFalla));
+    if (!d) return encabezadoCasa('', 'Revisando la casa…', '');
+    if (d.fuente === 'pc_local') {
+      if (d.estado === 'sin_determinar') return encabezadoCasa('', 'Escaneando la red…', 'El Centinela acaba de arrancar en la PC.');
+      if (d.hay_alguien) {
+        const n = d.cuantos_en_casa || 0;
+        const sub = n === 1 ? '1 dispositivo móvil en el Wi-Fi' : `${n} dispositivos móviles en el Wi-Fi`;
+        return encabezadoCasa('bien', 'Hay alguien en casa', sub);
+      }
+      return encabezadoCasa('', 'Casa sola', 'Ningún teléfono detectado en el Wi-Fi.');
+    }
     if (d.estado === 'sin_respuesta') {
       if (d.falta_clave) return encabezadoCasa('', 'No sé dónde estás', 'A Doof le falta la contraseña del panel de Baterías para leer lo que publica la Raspberry.');
       return encabezadoCasa('', 'No sé dónde estás', 'No llegan datos recientes del Centinela: puede estar apagado, o la Raspberry reiniciándose o sin internet.' + (d.ultimo ? ` Último dato: ${d.ultimo}.` : ''));
@@ -3389,12 +3688,73 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     return encabezadoCasa('bien', d.estado === 'en_cuarto' ? 'Estás en tu cuarto' : 'Estás en casa', desde);
   }
 
+  function nodoModoVigilar(d) {
+    const caja = elemento('div', 'usdt-modo');
+    const activo = !!(d.vigilar && d.vigilar.activo);
+    const boton = elemento('button', 'usdt-interruptor' + (activo ? ' activo' : ''));
+    boton.type = 'button';
+    boton.setAttribute('role', 'switch');
+    boton.setAttribute('aria-checked', String(activo));
+    boton.disabled = !!S.presenciaCambiando;
+    const texto = elemento('span', 'usdt-interruptor-texto');
+    const sub = S.presenciaCambiando ? 'Un momento…' : activo ? `Activo${d.vigilar.desde ? ' desde ' + d.vigilar.desde : ''}` : 'Silencioso';
+    texto.append(elemento('b', '', 'Avisar si llega alguien'), elemento('small', '', sub));
+    boton.append(texto, elemento('i', 'usdt-palanca'));
+    boton.addEventListener('click', () => cambiarVigilarPresencia(!activo));
+    caja.append(boton);
+    caja.append(elemento('p', 'casa-nota', activo
+      ? 'Modo vigilancia activo: si llega alguien (Wi-Fi y/o cámara), recibirás una notificación con sonido.'
+      : 'Modo silencioso: las llegadas se registran aquí y llegan sin sonido ni vibración.'));
+    if (S.presenciaFalloModo) caja.append(elemento('p', 'casa-nota usdt-error', 'No pude cambiar el modo: ' + S.presenciaFalloModo));
+    return caja;
+  }
+
   function pintarPresencia() {
     const caja = $('#presencia-contenido');
     caja.textContent = '';
     caja.appendChild(encabezadoPresencia());
     const d = S.presencia;
     if (!d || d.estado === 'sin_respuesta') return;
+
+    if (d.fuente === 'pc_local') {
+      caja.append(nodoModoVigilar(d));
+      const estadoCam = d.camara?.estado === 'activa' ? 'Activa (RTSP + YOLO)'
+        : d.camara?.estado === 'conectando' ? 'Conectando…'
+        : d.camara?.estado === 'sin_configurar' ? 'Sin configurar'
+        : 'Sin conexión';
+      const pares = [
+        ['Wi-Fi (ARP)', d.wifi_hace ? (d.wifi_hace === 'ahora mismo' ? 'Ahora mismo' : `hace ${d.wifi_hace}`) : 'Esperando…'],
+        ['Cámara IA', estadoCam],
+      ];
+      caja.append(lecturas(pares));
+      if (d.camara && d.camara.estado !== 'activa' && d.camara.detalle) {
+        caja.append(elemento('p', 'casa-nota', 'Cámara: ' + d.camara.detalle));
+      }
+      if (d.presentes?.length) {
+        caja.append(elemento('h3', 'casa-subtitulo', 'En casa ahora'));
+        for (const p of d.presentes) {
+          const fila = elemento('div', 'corte');
+          const izq = elemento('span', '', `${p.nombre} · ${p.ip}`);
+          const btn = elemento('button', 'btn-secundario', 'Ignorar');
+          btn.type = 'button';
+          btn.style.cssText = 'font-size:12px;padding:2px 8px;';
+          btn.addEventListener('click', () => etiquetarDispositivoPresencia(p.mac, 'ignorar', p.nombre));
+          fila.append(izq, btn);
+          caja.append(fila);
+        }
+      }
+      if (d.eventos?.length) {
+        caja.append(elemento('h3', 'casa-subtitulo', 'Llegadas y salidas'));
+        for (const e of d.eventos) {
+          const fila = elemento('div', 'corte');
+          fila.append(elemento('span', '', e.texto), elemento('small', '', e.hora));
+          caja.append(fila);
+        }
+      }
+      if (S.presenciaLeida) caja.append(elemento('p', 'casa-nota', `Centinela local en PC · leído a las ${hora(S.presenciaLeida)}.`));
+      return;
+    }
+
     if (d.senal) {
       const medidor = elemento('div', 'medidor' + (d.senal.nivel === 'débil' ? ' bajo' : d.senal.nivel === 'media' ? ' medio' : ''));
       const relleno = elemento('span');

@@ -1,0 +1,31 @@
+[
+  {
+    "id": "ds-cable-tv",
+    "titulo": "DS Lite Cable TV",
+    "subtitulo": "TV retro tipo Spelunkr.tv en la pantalla superior y guía de cable táctil abajo, sincronizada por el reloj interno.",
+    "estado": "Prototipo",
+    "fecha": "2026-12-17",
+    "etiquetas": ["Nintendo DS", "Homebrew", "Retro TV", "RTC"],
+    "archivo": "static/demos/ds-cable-tv.html",
+    "notas": [
+      {
+        "titulo": "La idea",
+        "texto": "Replicar la experiencia de spelunkr.tv en una Nintendo DS Lite: arriba corre la emisión retro a 256×192 y abajo la guía de cable noventera para hacer zapping con el stylus o L/R."
+      },
+      {
+        "titulo": "Enfoque 100% portátil (Offline RTC)",
+        "texto": "En lugar de depender de Wi-Fi 802.11b o un servidor externo, se pre-convierten horas de caricaturas, comerciales y VHS a formato .dpg en la microSD de la R4 (en 32 GB caben >100 horas). La app usa el reloj interno (RTC) de la DS para calcular en qué segundo exacto va cada canal, logrando la sensación real de TV en vivo."
+      },
+      {
+        "titulo": "Alternativa con servidor puente",
+        "texto": "Si algún día se quisiera streaming en vivo real desde spelunkr.tv: una PC/Raspberry Pi (o Termux en Android) transcodifica con FFmpeg a 256×192 ~15 fps (MJPEG/MPEG-1) + audio ADPCM 16 kHz (~150 KB/s total) hacia la app homebrew."
+      }
+    ],
+    "pendientes": [
+      "Probar carga de clips .mp4 locales en la demo HTML",
+      "Definir formato del archivo de grilla (canales + duraciones) para la microSD",
+      "Armar prototipo base en C con devkitPro + libnds",
+      "Integrar reproducción .dpg / MPEG-1 con salto por segundo (seek por RTC)"
+    ]
+  }
+]

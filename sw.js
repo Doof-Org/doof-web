@@ -3,17 +3,19 @@
    servir de una copia vieja, y por ella viaja el token, y la app ya sabe mostrar "PC sin conexión" sola.
    El bloque de push queda listo para la fase 3 (avisos con la app cerrada). */
 
-const VERSION = 'doofapp-c8d4638b50';
+const VERSION = 'doofapp-6f57ad55e6';
 // Con mala señal el HTML no debe esperar a que el fetch falle solo: pasado este tiempo se abre la copia guardada.
 const ESPERA_RED_NAVEGACION_MS = 2500;
 const CASCARON = [
   './',
   'manifest.webmanifest',
-  'static/app.css?v=c8d4638b50',
-  'static/app.js?v=c8d4638b50',
-  'static/mini_doof.js?v=c8d4638b50',
-  'static/radio.js?v=c8d4638b50',
-  'static/radio.css?v=c8d4638b50',
+  'static/app.css?v=6f57ad55e6',
+  'static/app.js?v=6f57ad55e6',
+  'static/mini_doof.js?v=6f57ad55e6',
+  'static/radio.js?v=6f57ad55e6',
+  'static/radio.css?v=6f57ad55e6',
+  'static/demos.js?v=6f57ad55e6',
+  'static/demos.css?v=6f57ad55e6',
   'static/iconos/ojo.svg',
   'static/iconos/icono-192.png',
   'static/iconos/icono-512.png',
@@ -83,15 +85,17 @@ self.addEventListener('push', (evento) => {
   let datos = {};
   try { datos = evento.data ? evento.data.json() : {}; } catch (e) { datos = { cuerpo: evento.data && evento.data.text() }; }
   const titulo = datos.titulo || 'Doof';
+  const silencioso = !!datos.silencioso;
   const opciones = {
     body: datos.cuerpo || 'Tienes algo pendiente.',
     icon: 'static/iconos/icono-192.png',
     badge: 'static/iconos/icono-192.png',
     tag: datos.etiqueta || 'doof',
-    renotify: !!datos.etiqueta,
+    renotify: !silencioso && !!datos.etiqueta,
+    silent: silencioso,
     data: { url: datos.url || './' },
-    vibrate: [40, 30, 40],
   };
+  if (!silencioso) opciones.vibrate = [40, 30, 40];
   evento.waitUntil(self.registration.showNotification(titulo, opciones));
 });
 

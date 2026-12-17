@@ -1,0 +1,433 @@
+/* DoofApp — sección Demos: galería de prototipos HTML y mini-secciones con notas e ideas. */
+
+#vista-demos {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 16px 16px 96px;
+}
+
+.demos-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.demos-cab h1 {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.demos-cab p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.demos-buscar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--r-m);
+  padding: 7px 12px;
+  min-width: 210px;
+}
+
+.demos-buscar svg {
+  width: 16px;
+  height: 16px;
+  stroke: var(--muted);
+  fill: none;
+  stroke-width: 2;
+  flex-shrink: 0;
+}
+
+.demos-buscar input {
+  background: transparent;
+  border: 0;
+  outline: 0;
+  color: var(--texto);
+  font: inherit;
+  font-size: 13.5px;
+  width: 100%;
+}
+
+.demos-buscar input::placeholder {
+  color: var(--tenue);
+}
+
+/* Galería de tarjetas */
+.demos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.demo-card {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--r-l);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  transition: border-color 0.16s var(--curva), transform 0.16s var(--curva), background 0.16s var(--curva);
+}
+
+.demo-card:hover {
+  border-color: var(--acento);
+  background: var(--superficie-2);
+  transform: translateY(-2px);
+}
+
+.demo-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.demo-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--acento-suave);
+  color: var(--acento-claro);
+}
+
+.demo-fecha {
+  font-size: 11.5px;
+  color: var(--tenue);
+}
+
+.demo-card h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.demo-card p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--texto-2);
+  flex: 1;
+}
+
+.demo-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.demo-tag {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--fondo);
+  border: 1px solid var(--borde-suave);
+  color: var(--muted);
+}
+
+.demo-card-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--acento-claro);
+  padding-top: 8px;
+  border-top: 1px solid var(--borde-suave);
+}
+
+.demos-vacio {
+  background: var(--superficie);
+  border: 1px dashed var(--borde);
+  border-radius: var(--r-l);
+  padding: 28px 18px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Vista de mini-sección (detalle de una demo) */
+.demo-detalle-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.demo-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--r-s);
+  color: var(--texto);
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.demo-volver:hover {
+  border-color: var(--acento);
+}
+
+.demo-volver svg,
+.demo-accion svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.demo-detalle-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.demo-accion {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--r-s);
+  color: var(--texto-2);
+  padding: 7px 11px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.demo-accion:hover {
+  color: var(--texto);
+  border-color: var(--borde-fuerte);
+  background: var(--superficie-2);
+}
+
+.demo-accion.primario {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--sobre-acento);
+}
+
+.demo-encabezado {
+  margin-bottom: 14px;
+}
+
+.demo-encabezado h1 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  color: var(--texto);
+}
+
+.demo-encabezado p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--texto-2);
+}
+
+/* Pestañas en móvil / compacto */
+.demo-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.demo-tab {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  color: var(--muted);
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.demo-tab.activa {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--sobre-acento);
+}
+
+/* Layout principal: visor + panel de notas */
+.demo-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(290px, 0.95fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.demo-visor-caja {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--r-l);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.demo-iframe {
+  width: 100%;
+  height: 760px;
+  border: 0;
+  display: block;
+  background: #090a0f;
+}
+
+.demo-notas-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.demo-bloque {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--r-l);
+  padding: 14px 16px;
+}
+
+.demo-bloque-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.demo-bloque h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.demo-guardado {
+  font-size: 11.5px;
+  color: var(--verde);
+}
+
+.demo-nota-item + .demo-nota-item {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--borde-suave);
+}
+
+.demo-nota-item h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--acento-claro);
+}
+
+.demo-nota-item p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--texto-2);
+}
+
+/* Checklist de pendientes */
+.demo-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.demo-checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--texto-2);
+}
+
+.demo-checklist input[type="checkbox"] {
+  margin-top: 2px;
+  accent-color: var(--acento);
+  cursor: pointer;
+}
+
+.demo-checklist li.hecho label {
+  text-decoration: line-through;
+  color: var(--tenue);
+}
+
+.demo-checklist label {
+  cursor: pointer;
+  flex: 1;
+}
+
+/* Bloc de notas libre */
+.demo-bloc {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: var(--r-s);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 10px 12px;
+}
+
+.demo-bloc:focus {
+  outline: none;
+  border-color: var(--acento);
+}
+
+@media (min-width: 960px) {
+  .demo-tabs {
+    display: none;
+  }
+}
+
+@media (max-width: 959px) {
+  .demo-layout {
+    grid-template-columns: 1fr;
+  }
+  .demo-layout[data-tab="demo"] .demo-notas-col {
+    display: none;
+  }
+  .demo-layout[data-tab="notas"] .demo-visor-caja {
+    display: none;
+  }
+  .demo-iframe {
+    height: 680px;
+  }
+}
