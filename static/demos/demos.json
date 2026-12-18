@@ -1,5 +1,33 @@
 [
   {
+    "id": "bms-tv-ch52",
+    "titulo": "BMS 3.5\" — Salvapantallas CH 52 OVATV",
+    "subtitulo": "Salvapantallas anti-burn-in estilo Spelunkr.tv (Canal 52 OVATV) para la pantallita del BMS cuando está en reposo de 00:00 a 05:30 AM.",
+    "estado": "Prototipo",
+    "fecha": "2026-12-18",
+    "etiquetas": ["BMS", "Fire TV", "Retro TV", "Anti-burn-in"],
+    "archivo": "static/demos/bms-tv-ch52.html",
+    "notas": [
+      {
+        "titulo": "La idea",
+        "texto": "Evitar quemado por imagen estática en la pantallita de 3.5\" (480×320) del BMS durante la madrugada: entre las 00:00 y las 05:30 AM, si el BMS está conectado y en reposo, reproduce programación retro sincronizada por reloj al estilo del Canal 52 (OVATV) de spelunkr.tv."
+      },
+      {
+        "titulo": "Por qué usa Internet Archive directo",
+        "texto": "spelunkr.tv bloquea iframes (X-Frame-Options: SAMEORIGIN) y no ofrece API pública, pero sus canales reproducen MP4 directamente desde archive.org sincronizados por reloj. Esta versión usa una grilla curada de OVAs y grabaciones VHS ligeras (360p–480p) de Internet Archive con fallback offline animado."
+      },
+      {
+        "titulo": "Seguridad y anti-burn-in",
+        "texto": "Sale instantáneamente al HUD PS3 ante cualquier corte de luz, carga, consumo >1000 W o pérdida del BMS. El banner del canal se oculta a los 6.5 s y la pastilla tenue de batería/hora rota de esquina cada 3 minutos."
+      }
+    ],
+    "pendientes": [
+      "Probar la vista previa en el navegador y móvil desde DoofApp",
+      "Ajustar la lista de programas o agregar más OVAs/bumpers si hace falta",
+      "Desplegar templates/tv.html actualizado al Fire TV y probar con /tv?ch52=1"
+    ]
+  },
+  {
     "id": "ds-cable-tv",
     "titulo": "DS Lite Cable TV",
     "subtitulo": "TV retro tipo Spelunkr.tv en la pantalla superior y guía de cable táctil abajo, sincronizada por el reloj interno.",

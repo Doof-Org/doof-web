@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMS Ambient 3.5" — Salvapantallas CH 52 OVATV</title>
+<style>
+  :root {
+    --bg-top: #091e34;
+    --bg-mid: #134475;
+    --bg-bot: #050f1a;
+    --accent: #68d0ff;
+    --accent-glow: rgba(104, 208, 255, 0.58);
+    --text-main: #ffffff;
+    --text-soft: rgba(255, 255, 255, 0.84);
+    --text-dim: rgba(255, 255, 255, 0.54);
+    --dot-ok: #5ee39a;
+    --dot-warn: #ffb84d;
+    --dot-alert: #ff5c6c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    min-height: 100vh;
+    background: #101319;
+    color: var(--text-main);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 16px 12px 24px;
+  }
+
+  .header-info {
+    text-align: center;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .header-info b {
+    color: #5ee39a;
+    font-family: ui-monospace, "Cascadia Code", "Segoe UI", monospace;
+    letter-spacing: 0.04em;
+  }
+
+  /* Marco 3.5" (480x320) responsive para móvil */
+  #screen {
+    position: relative;
+    width: min(480px, 100%);
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    border-radius: 10px;
+    box-shadow: 0 20px 56px rgba(0, 0, 0, 0.76), 0 0 0 2px rgba(255, 255, 255, 0.14);
+    container-type: size;
+    background: #000;
+  }
+
+  #bg-gradient {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 28% 35%, var(--bg-mid) 0%, var(--bg-top) 56%, var(--bg-bot) 100%);
+    transition: background 1.2s ease;
+    z-index: 0;
+  }
+
+  #waves {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  #vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.56) 100%);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  #ui {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    height: 100%;
+    padding: 5.2cqh 5.5cqw;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .top-bar { display: flex; justify-content: space-between; align-items: center; }
+
+  .power-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 2.2cqw;
+    font-size: 4.1cqw;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-soft);
+  }
+
+  .status-dot {
+    width: 2.4cqw;
+    height: 2.4cqw;
+    border-radius: 50%;
+    background: var(--dot-ok);
+    box-shadow: 0 0 10px var(--dot-ok);
+    flex-shrink: 0;
+  }
+  .status-dot.warn { background: var(--dot-warn); box-shadow: 0 0 12px var(--dot-warn); }
+  .status-dot.alert {
+    background: var(--dot-alert);
+    box-shadow: 0 0 14px var(--dot-alert);
+    animation: pulse-dot 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  .clock-time {
+    font-family: ui-monospace, "Cascadia Code", "Segoe UI", monospace;
+    font-size: 7.4cqw;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.4);
+  }
+
+  .hero { display: flex; flex-direction: column; justify-content: center; gap: 4.6cqh; }
+  .soc-line { display: flex; align-items: flex-end; justify-content: space-between; }
+  .soc-left { display: inline-flex; align-items: baseline; gap: 1.0cqw; }
+  .soc-value {
+    font-family: ui-monospace, "Cascadia Code", "Segoe UI", monospace;
+    font-size: 29cqw;
+    font-weight: 700;
+    line-height: 0.84;
+    letter-spacing: -0.04em;
+    color: #fff;
+    text-shadow: 0 0 18px var(--accent-glow), 0 3px 12px rgba(0, 0, 0, 0.5);
+  }
+  .soc-unit {
+    font-family: ui-monospace, "Cascadia Code", "Segoe UI", monospace;
+    font-size: 9cqw;
+    font-weight: 600;
+    color: var(--accent);
+    text-shadow: 0 0 12px var(--accent-glow);
+  }
+
+  .power-right { text-align: right; display: flex; flex-direction: column; gap: 1.8cqh; padding-bottom: 0.6cqh; }
+  .watts-val {
+    font-family: ui-monospace, "Cascadia Code", "Segoe UI", monospace;
+    font-size: 8.4cqw;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text-main);
+  }
+  .eta-val { font-size: 4.2cqw; color: var(--text-soft); }
+
+  .bar-track {
+    width: 100%;
+    height: 2.2cqh;
+    min-height: 5px;
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 99px;
+    position: relative;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.45), var(--accent));
+    border-radius: 99px;
+    position: relative;
+    transition: width 0.7s ease, background 0.7s ease;
+    box-shadow: 0 0 14px var(--accent-glow);
+  }
+  .bar-fill::after {
+    content: "";
+    position: absolute;
+    right: -1cqw;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3.2cqh;
+    height: 3.2cqh;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 12px #fff, 0 0 18px var(--accent);
+  }
+
+  .bottom-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 3cqh;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 4.6cqw;
+    font-weight: 300;
+    color: var(--text-soft);
+  }
+  .elec-group { display: flex; gap: 4.4cqw; }
+  .elec-group b { font-family: ui-monospace, "Cascadia Code", monospace; font-weight: 600; color: var(--text-main); }
+
+  .bms-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.6cqw;
+    font-size: 3.7cqw;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  #high-load-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+    opacity: 0;
+    box-shadow: inset 0 0 42px rgba(255, 40, 60, 0.85), inset 0 0 0 3px rgba(255, 65, 85, 0.95);
+    background: radial-gradient(ellipse at center, rgba(255, 30, 50, 0.08) 35%, rgba(255, 20, 40, 0.36) 100%);
+  }
+  #screen.high-load #high-load-overlay { animation: red-blink 0.9s ease-in-out infinite; }
+  #screen.high-load .watts-val { color: #ff6b78; text-shadow: 0 0 18px rgba(255, 65, 85, 0.9); }
+  @keyframes red-blink { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } }
+
+  /* ── SALVAPANTALLAS CH 52 · OVATV ───────────────────────────────────────── */
+  #screensaver {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    background: #000;
+    display: none;
+    overflow: hidden;
+  }
+  #screen.screensaver-active #screensaver { display: block; }
+
+  #ss-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #000;
+    filter: contrast(1.05) saturate(1.08);
+  }
+
+  #ss-fallback {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+    background: #05070d;
+  }
+  #screensaver.offline-mode #ss-fallback { display: block; }
+  #screensaver.offline-mode #ss-video { display: none; }
+
+  #ss-crt {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 12;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14) 0px,
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      ),
+      radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.48) 100%);
+  }
+
+  #ss-osd {
+    position: absolute;
+    top: 4.5cqh;
+    left: 4.5cqw;
+    right: 4.5cqw;
+    z-index: 14;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 2.5cqw;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity 0.55s ease, transform 0.55s ease;
+  }
+  #ss-osd.visible { opacity: 1; transform: translateY(0); }
+
+  .ss-ch-box {
+    background: rgba(12, 18, 42, 0.84);
+    border: 1px solid rgba(104, 208, 255, 0.48);
+    border-radius: 6px;
+    padding: 1.8cqh 2.8cqw;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+    max-width: 78%;
+  }
+  .ss-ch-num {
+    font-family: ui-monospace, "Cascadia Code", monospace;
+    font-size: 4.3cqw;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #5ee39a;
+    text-shadow: 0 0 8px rgba(94, 227, 154, 0.6);
+    line-height: 1.1;
+  }
+  .ss-ch-title {
+    margin-top: 0.7cqh;
+    font-size: 3.3cqw;
+    color: rgba(255, 255, 255, 0.92);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ss-live-tag {
+    background: rgba(180, 30, 50, 0.84);
+    border: 1px solid rgba(255, 120, 140, 0.55);
+    border-radius: 5px;
+    padding: 1.2cqh 2.2cqw;
+    font-family: ui-monospace, "Cascadia Code", monospace;
+    font-size: 3.1cqw;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  #ss-mini-hud {
+    position: absolute;
+    z-index: 13;
+    pointer-events: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 1.8cqw;
+    padding: 1.1cqh 2.4cqw;
+    border-radius: 99px;
+    background: rgba(0, 0, 0, 0.42);
+    color: rgba(255, 255, 255, 0.55);
+    font-family: ui-monospace, "Cascadia Code", monospace;
+    font-size: 3.3cqw;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    transition: top 1.0s ease, bottom 1.0s ease, left 1.0s ease, right 1.0s ease;
+  }
+  #ss-mini-hud .mini-dot {
+    width: 1.5cqw;
+    height: 1.5cqw;
+    border-radius: 50%;
+    background: rgba(94, 227, 154, 0.7);
+  }
+  #ss-mini-hud.corner-0 { top: 3.5cqh; left: 3.5cqw; }
+  #ss-mini-hud.corner-1 { top: 3.5cqh; right: 3.5cqw; }
+  #ss-mini-hud.corner-2 { bottom: 3.5cqh; right: 3.5cqw; }
+  #ss-mini-hud.corner-3 { bottom: 3.5cqh; left: 3.5cqw; }
+
+  /* ── CONTROLES DE SIMULACIÓN ────────────────────────────────────────────── */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 560px;
+  }
+  .controls button {
+    background: rgba(255, 255, 255, 0.08);
+    color: #e8edf7;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  }
+  .controls button:hover { background: rgba(255, 255, 255, 0.16); }
+  .controls button:active { transform: scale(0.96); }
+  .controls button.active {
+    background: rgba(94, 227, 154, 0.22);
+    border-color: #5ee39a;
+    color: #5ee39a;
+  }
+  .controls button.danger.active {
+    background: rgba(255, 92, 108, 0.22);
+    border-color: #ff5c6c;
+    color: #ff8a96;
+  }
+
+  .status-note {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.56);
+    text-align: center;
+    max-width: 500px;
+    line-height: 1.45;
+  }
+</style>
+</head>
+<body>
+
+<div class="header-info">
+  Simulador 3.5" (480×320) — <b>CH 52 · OVATV</b> (00:00–05:30 AM en reposo)
+</div>
+
+<div id="screen">
+  <div id="bg-gradient"></div>
+  <canvas id="waves"></canvas>
+  <div id="vignette"></div>
+  <div id="high-load-overlay"></div>
+
+  <div id="ui">
+    <div class="top-bar">
+      <div class="power-pill">
+        <span id="power-dot" class="status-dot"></span>
+        <span id="power-text">Con luz</span>
+      </div>
+      <div id="clock-time" class="clock-time">02:15</div>
+    </div>
+
+    <div class="hero">
+      <div class="soc-line">
+        <div class="soc-left">
+          <div id="soc-value" class="soc-value">100</div>
+          <div class="soc-unit">%</div>
+        </div>
+        <div class="power-right">
+          <div id="watts-val" class="watts-val">0 W</div>
+          <div id="eta-val" class="eta-val">Respaldo listo</div>
+        </div>
+      </div>
+      <div class="bar-track">
+        <div id="bar-fill" class="bar-fill"></div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="elec-group">
+        <span><b id="val-v">53.3</b>V</span>
+        <span><b id="val-a">0.0</b>A</span>
+        <span><b id="val-t">26.4</b>°C</span>
+      </div>
+      <div class="bms-badge">
+        <span id="bms-dot" class="status-dot" style="width:1.8cqw;height:1.8cqw;"></span>
+        <span id="bms-label">BMS</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="screensaver">
+    <video id="ss-video" muted playsinline autoplay preload="auto"></video>
+    <canvas id="ss-fallback"></canvas>
+    <div id="ss-crt"></div>
+    <div id="ss-osd">
+      <div class="ss-ch-box">
+        <div class="ss-ch-num">CH 52 · OVATV</div>
+        <div id="ss-ch-title" class="ss-ch-title">Sintonizando señal...</div>
+      </div>
+      <div class="ss-live-tag">EN VIVO</div>
+    </div>
+    <div id="ss-mini-hud" class="corner-2">
+      <span class="mini-dot"></span>
+      <span id="ss-mini-soc">100%</span>
+      <span>·</span>
+      <span id="ss-mini-clock">02:15</span>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="btn-night-idle" class="active" onclick="setScenario('night_idle')">02:15 AM · Reposo (CH 52)</button>
+  <button id="btn-next" onclick="nextProgram()">Siguiente programa</button>
+  <button id="btn-sound" onclick="toggleMute()">Audio: Mute</button>
+  <button id="btn-corner" onclick="rotateCorner()">Rotar esquina HUD</button>
+  <button id="btn-outage" class="danger" onclick="setScenario('outage')">Corte de Luz</button>
+  <button id="btn-highload" class="danger" onclick="setScenario('highload')">Alto Consumo (&gt;1000W)</button>
+  <button id="btn-day" onclick="setScenario('day')">05:30 AM · HUD Normal</button>
+  <button id="btn-offline" onclick="setScenario('offline')">Fallback Offline</button>
+</div>
+
+<div id="status-note" class="status-note">
+  Estado simulado: 02:15 AM, BMS en reposo (100%, 0W) → Salvapantallas CH 52 activo.
+</div>
+
+<script>
+  const CH52_SCHEDULE = [
+    { title: 'Memories (1995) — Magnetic Rose', dur: 2661, url: 'https://archive.org/download/magnetic-rose/MagneticRose.mp4' },
+    { title: 'Adult Swim Bumper — Pool 2001', dur: 37, url: 'https://archive.org/download/AdultswimBumps/2001_Pool__02.mp4' },
+    { title: 'Dirty Pair Flash 2 — Ep. 1: Tokyo Holiday', dur: 1672, url: 'https://archive.org/download/Dirty-Pair-Stuff/Dirty%20Pair%20Flash%202/07.%20Mission%202%20-%20Episode%201%20-%20Tokyo%20Holiday%20Network.mp4' },
+    { title: 'Adult Swim Bumper — Statues', dur: 30, url: 'https://archive.org/download/AdultswimBumps/12_Oz__Mouse_Statues.mp4' },
+    { title: 'FLCL — Adult Swim 2003 VHS (Ep. 1)', dur: 1531, url: 'https://archive.org/download/flcl-on-adult-swim-in-2003/flcl%20ts%20files/flcl-ep1-VHS2003.mp4' },
+    { title: 'Memories (1995) — Stink Bomb', dur: 2414, url: 'https://archive.org/download/magnetic-rose/StinkBomb.mp4' },
+    { title: 'Toonami Tom 2 VHS — Cardcaptors / Tenchi / DBZ', dur: 1800, url: 'https://archive.org/download/ToonamiDBZTenchiCardcaptor/Cartoon%20Network%20-%20Toonami%20Tom%202%20era%20-%20Cardcaptors%2C%20Tenchi%20Universe%2C%20Dragon%20Ball%20Z%20X2/VIDEO_TS/VTS_01_1.mp4' },
+    { title: 'Memories (1995) — Cannon Fodder', dur: 1335, url: 'https://archive.org/download/magnetic-rose/CannonFodder.mp4' },
+    { title: 'Serial Experiments Lain VHS (Ep. 1-4)', dur: 5869, url: 'https://archive.org/download/lain-vhs-englishsubs-japaneseaudio/Episode%2001%2C%2002%2C%2003%2C%2004%20-%20Weird%2C%20Girls%2C%20Psyche%2C%20Religion.mp4' }
+  ];
+  const CH52_TOTAL_DUR = CH52_SCHEDULE.reduce((a, b) => a + b.dur, 0);
+
+  // Ondas PS3
+  const canvas = document.getElementById('waves');
+  const ctx = canvas.getContext('2d');
+  canvas.width = 200;
+  canvas.height = 130;
+  let waveColorA = 'rgba(155, 220, 255, 0.22)';
+  let waveColorB = 'rgba(110, 185, 255, 0.13)';
+  let gradA, gradB;
+
+  function rebuildGradients() {
+    gradA = ctx.createLinearGradient(0, 44, 0, 94);
+    gradA.addColorStop(0, 'rgba(255,255,255,0)');
+    gradA.addColorStop(0.5, waveColorA);
+    gradA.addColorStop(1, 'rgba(255,255,255,0)');
+    gradB = ctx.createLinearGradient(0, 60, 0, 110);
+    gradB.addColorStop(0, 'rgba(255,255,255,0)');
+    gradB.addColorStop(0.5, waveColorB);
+    gradB.addColorStop(1, 'rgba(255,255,255,0)');
+  }
+  rebuildGradients();
+
+  function drawRibbon(t, yBase, amp1, amp2, freq1, freq2, speed, thickness, fillGrad) {
+    const W = 200, step = 16;
+    ctx.beginPath();
+    for (let x = 0; x <= W + step; x += step) {
+      const nx = x / W;
+      const y = yBase + Math.sin(nx * freq1 + t * speed) * amp1 + Math.sin(nx * freq2 - t * speed * 0.65) * amp2;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    for (let x = W + step; x >= 0; x -= step) {
+      const nx = x / W;
+      const y = yBase + thickness + Math.sin(nx * freq1 + t * speed + 0.55) * (amp1 * 0.85) + Math.cos(nx * freq2 - t * speed * 0.5) * (amp2 * 0.9);
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fillGrad;
+    ctx.fill();
+  }
+
+  let screensaverActive = false;
+  let lastFrame = 0;
+  function animate(now) {
+    requestAnimationFrame(animate);
+    if (screensaverActive || now - lastFrame < 100) return;
+    lastFrame = now;
+    const t = now * 0.001;
+    ctx.clearRect(0, 0, 200, 130);
+    drawRibbon(t, 56, 12, 5, 3.0, 5.2, 0.24, 26, gradA);
+    drawRibbon(t + 4.2, 70, 10, 6, 2.5, 4.6, -0.18, 28, gradB);
+  }
+  requestAnimationFrame(animate);
+
+  const THEMES = {
+    grid:    { top: '#091e34', mid: '#134475', bot: '#050f1a', accent: '#68d0ff', glow: 'rgba(104, 208, 255, 0.55)', wA: 'rgba(155, 220, 255, 0.22)', wB: 'rgba(110, 185, 255, 0.13)' },
+    battery: { top: '#171535', mid: '#2f2468', bot: '#0b0918', accent: '#c2b3ff', glow: 'rgba(170, 155, 255, 0.52)', wA: 'rgba(185, 170, 255, 0.21)', wB: 'rgba(255, 195, 120, 0.11)' },
+    low:     { top: '#2b0d14', mid: '#5f1622', bot: '#120508', accent: '#ff6b78', glow: 'rgba(255, 92, 108, 0.62)', wA: 'rgba(255, 125, 130, 0.24)', wB: 'rgba(255, 180, 110, 0.13)' }
+  };
+  function applyTheme(name) {
+    const s = THEMES[name] || THEMES.grid;
+    const r = document.documentElement.style;
+    r.setProperty('--bg-top', s.top);
+    r.setProperty('--bg-mid', s.mid);
+    r.setProperty('--bg-bot', s.bot);
+    r.setProperty('--accent', s.accent);
+    r.setProperty('--accent-glow', s.glow);
+    waveColorA = s.wA; waveColorB = s.wB;
+    rebuildGradients();
+  }
+
+  const screenEl = document.getElementById('screen');
+  const ssWrap = document.getElementById('screensaver');
+  const ssVideo = document.getElementById('ss-video');
+  const ssOsd = document.getElementById('ss-osd');
+  const ssTitle = document.getElementById('ss-ch-title');
+  const ssMiniHud = document.getElementById('ss-mini-hud');
+  const ssFallback = document.getElementById('ss-fallback');
+  const ssFbCtx = ssFallback.getContext('2d');
+
+  let curIdx = 0, pendingSeek = 0, osdTimer = null, cornerIdx = 2, fbAnim = null;
+  let fbX = 40, fbY = 40, fbVx = 0.85, fbVy = 0.62, fbHue = 195;
+
+  function showOsd(title) {
+    ssTitle.textContent = title;
+    ssOsd.classList.add('visible');
+    if (osdTimer) clearTimeout(osdTimer);
+    osdTimer = setTimeout(() => ssOsd.classList.remove('visible'), 6500);
+  }
+
+  function rotateCorner() {
+    ssMiniHud.classList.remove('corner-0', 'corner-1', 'corner-2', 'corner-3');
+    cornerIdx = (cornerIdx + 1) % 4;
+    ssMiniHud.classList.add(`corner-${cornerIdx}`);
+  }
+
+  function playClip(idx, offsetSec) {
+    ssWrap.classList.remove('offline-mode');
+    curIdx = idx % CH52_SCHEDULE.length;
+    const item = CH52_SCHEDULE[curIdx];
+    pendingSeek = Math.max(0, Math.min(offsetSec || 0, item.dur - 5));
+    showOsd(item.title);
+    ssVideo.src = item.url;
+    ssVideo.load();
+  }
+
+  ssVideo.addEventListener('loadedmetadata', () => {
+    if (!screensaverActive) return;
+    if (pendingSeek > 0 && isFinite(ssVideo.duration) && pendingSeek < ssVideo.duration - 3) {
+      try { ssVideo.currentTime = pendingSeek; } catch (e) {}
+    }
+    pendingSeek = 0;
+    ssVideo.play().catch(() => {});
+  });
+  ssVideo.addEventListener('ended', () => { if (screensaverActive) playClip(curIdx + 1, 0); });
+  ssVideo.addEventListener('error', () => { if (screensaverActive) setScenario('offline'); });
+
+  function startFallbackAnim() {
+    ssFallback.width = 240;
+    ssFallback.height = 160;
+    let last = 0;
+    function loop(now) {
+      if (!screensaverActive || !ssWrap.classList.contains('offline-mode')) { fbAnim = null; return; }
+      fbAnim = requestAnimationFrame(loop);
+      if (now - last < 66) return;
+      last = now;
+      ssFbCtx.fillStyle = '#04060c';
+      ssFbCtx.fillRect(0, 0, 240, 160);
+      fbX += fbVx; fbY += fbVy;
+      if (fbX <= 8 || fbX + 96 >= 232) { fbVx = -fbVx; fbHue = (fbHue + 47) % 360; }
+      if (fbY <= 8 || fbY + 36 >= 152) { fbVy = -fbVy; fbHue = (fbHue + 47) % 360; }
+      ssFbCtx.fillStyle = `hsla(${fbHue}, 65%, 52%, 0.16)`;
+      ssFbCtx.strokeStyle = `hsla(${fbHue}, 80%, 66%, 0.55)`;
+      ssFbCtx.lineWidth = 1.5;
+      ssFbCtx.fillRect(fbX, fbY, 96, 36);
+      ssFbCtx.strokeRect(fbX, fbY, 96, 36);
+      ssFbCtx.fillStyle = `hsla(${fbHue}, 85%, 78%, 0.85)`;
+      ssFbCtx.font = 'bold 12px monospace';
+      ssFbCtx.textAlign = 'center';
+      ssFbCtx.fillText('CH 52 · OVATV', fbX + 48, fbY + 15);
+      ssFbCtx.fillStyle = 'rgba(255,255,255,0.55)';
+      ssFbCtx.font = '9px monospace';
+      ssFbCtx.fillText('BMS 100% · REPOSO', fbX + 48, fbY + 29);
+    }
+    if (!fbAnim) fbAnim = requestAnimationFrame(loop);
+  }
+
+  function stopVideo() {
+    try { ssVideo.pause(); ssVideo.removeAttribute('src'); ssVideo.load(); } catch (e) {}
+  }
+
+  function nextProgram() {
+    if (!screensaverActive) setScenario('night_idle');
+    playClip(curIdx + 1, 90);
+  }
+
+  function toggleMute() {
+    ssVideo.muted = !ssVideo.muted;
+    document.getElementById('btn-sound').textContent = ssVideo.muted ? 'Audio: Mute' : 'Audio: ON';
+  }
+
+  function setScenario(mode) {
+    document.querySelectorAll('.controls button').forEach(b => b.classList.remove('active'));
+    const note = document.getElementById('status-note');
+
+    if (mode === 'night_idle') {
+      document.getElementById('btn-night-idle').classList.add('active');
+      screenEl.classList.remove('high-load');
+      screensaverActive = true;
+      screenEl.classList.add('screensaver-active');
+      let pos = Math.floor(Date.now() / 1000) % CH52_TOTAL_DUR;
+      let idx = 0;
+      for (let i = 0; i < CH52_SCHEDULE.length; i++) {
+        if (pos < CH52_SCHEDULE[i].dur) { idx = i; break; }
+        pos -= CH52_SCHEDULE[i].dur;
+      }
+      playClip(idx, pos);
+      note.textContent = 'Estado simulado: 02:15 AM, BMS en reposo (100%, 0W) → Salvapantallas CH 52 activo (sincronizado por reloj).';
+      return;
+    }
+
+    if (mode === 'offline') {
+      document.getElementById('btn-offline').classList.add('active');
+      screenEl.classList.remove('high-load');
+      screensaverActive = true;
+      screenEl.classList.add('screensaver-active');
+      stopVideo();
+      ssWrap.classList.add('offline-mode');
+      showOsd('Sin señal de Internet Archive — Modo reposo anti-burn-in');
+      startFallbackAnim();
+      note.textContent = 'Estado simulado: sin conexión a Internet Archive → Fallback anti-burn-in en movimiento lento.';
+      return;
+    }
+
+    screensaverActive = false;
+    screenEl.classList.remove('screensaver-active');
+    ssWrap.classList.remove('offline-mode');
+    stopVideo();
+
+    if (mode === 'outage') {
+      document.getElementById('btn-outage').classList.add('active');
+      screenEl.classList.remove('high-load');
+      applyTheme('battery');
+      document.getElementById('power-dot').className = 'status-dot warn';
+      document.getElementById('power-text').textContent = 'En batería';
+      document.getElementById('clock-time').textContent = '02:18';
+      document.getElementById('soc-value').textContent = '94';
+      document.getElementById('watts-val').textContent = '-320 W';
+      document.getElementById('eta-val').textContent = '~11h 20m rest.';
+      document.getElementById('val-v').textContent = '52.8';
+      document.getElementById('val-a').textContent = '-6.1';
+      document.getElementById('bar-fill').style.width = '94%';
+      note.textContent = 'Corte de luz a las 02:18 AM → El salvapantallas sale al instante y muestra el HUD de batería.';
+    } else if (mode === 'highload') {
+      document.getElementById('btn-highload').classList.add('active');
+      screenEl.classList.add('high-load');
+      applyTheme('low');
+      document.getElementById('power-dot').className = 'status-dot alert';
+      document.getElementById('power-text').textContent = 'Alto consumo';
+      document.getElementById('clock-time').textContent = '02:20';
+      document.getElementById('soc-value').textContent = '89';
+      document.getElementById('watts-val').textContent = '-1240 W';
+      document.getElementById('eta-val').textContent = '~2h 50m rest.';
+      document.getElementById('val-v').textContent = '51.9';
+      document.getElementById('val-a').textContent = '-23.9';
+      document.getElementById('bar-fill').style.width = '89%';
+      note.textContent = 'Alto consumo (>1000 W) → Sale del salvapantallas y activa el parpadeo rojo de alerta.';
+    } else if (mode === 'day') {
+      document.getElementById('btn-day').classList.add('active');
+      screenEl.classList.remove('high-load');
+      applyTheme('grid');
+      document.getElementById('power-dot').className = 'status-dot';
+      document.getElementById('power-text').textContent = 'Con luz';
+      document.getElementById('clock-time').textContent = '05:30';
+      document.getElementById('soc-value').textContent = '100';
+      document.getElementById('watts-val').textContent = '0 W';
+      document.getElementById('eta-val').textContent = 'Respaldo listo';
+      document.getElementById('val-v').textContent = '53.3';
+      document.getElementById('val-a').textContent = '0.0';
+      document.getElementById('bar-fill').style.width = '100%';
+      note.textContent = '05:30 AM → Fin del horario nocturno; vuelve automáticamente al HUD normal estilo PS3.';
+    }
+  }
+
+  setScenario('night_idle');
+</script>
+</body>
+</html>
