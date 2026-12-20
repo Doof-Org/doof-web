@@ -244,3 +244,27 @@ button.radio-fila-dial:hover { color: var(--acento-claro); }
 .radio-cabina-form input:disabled { opacity: .6; }
 .radio-cabina-form button { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--acento); color: var(--sobre-acento); }
 .radio-cabina-form button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+
+
+/* Radio instantánea (20 dic 2026): estado honesto, refresco manual, skeleton limpio y progreso por fila. */
+.radio-estado-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.radio-estado { min-width: 0; }
+.radio-estado.escaneando i { background: var(--ambar); animation: radio-latido-ambar 1.2s var(--curva) infinite; }
+@keyframes radio-latido-ambar { 0% { box-shadow: 0 0 0 0 rgba(224, 178, 106, .55); } 70%, 100% { box-shadow: 0 0 0 7px rgba(224, 178, 106, 0); } }
+.radio-refrescar { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--borde-suave); background: var(--superficie); color: var(--texto-2); transition: background .2s, color .2s, transform .15s; }
+.radio-refrescar:hover { background: var(--superficie-2); color: var(--texto); }
+.radio-refrescar:active { transform: scale(.92); }
+.radio-refrescar svg { width: 16px !important; height: 16px !important; }
+.radio-refrescar.girando svg { animation: radio-girar .9s linear infinite; color: var(--ambar); }
+@keyframes radio-girar { to { transform: rotate(360deg); } }
+.radio-scan-rail { height: 2px; margin-top: 8px; border-radius: 2px; background: transparent; overflow: hidden; }
+.radio-scan-rail.activo { background: var(--borde-suave); }
+.radio-scan-rail i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--acento), var(--verde)); transition: width .35s var(--curva); }
+.radio-estacion.escaneando i { background: var(--ambar); animation: radio-latido-ambar 1.2s var(--curva) infinite; }
+.radio-progreso-fila { margin-top: 5px; gap: 8px; max-width: none; }
+.radio-progreso-fila .radio-progreso-pista { flex: 0 0 64px; }
+.radio-progreso-fila .radio-progreso-texto { font-size: 11.5px; }
+.radio-skel { border-radius: 6px; background: linear-gradient(90deg, var(--superficie) 25%, var(--superficie-2) 50%, var(--superficie) 75%); background-size: 200% 100%; animation: radio-shimmer 1.3s ease-in-out infinite; }
+.radio-skel-t { height: 14px; width: 68%; margin-top: 2px; }
+.radio-skel-s { height: 11px; width: 45%; margin-top: 6px; }
+@keyframes radio-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }

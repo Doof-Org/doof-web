@@ -26,11 +26,15 @@
   const SILENCIO_MAX_MS = 10000;        // sonando sin avanzar esto: el stream murió
   const CONECTANDO_MAX_MS = 20000;      // conectando sin arrancar esto: se intenta de nuevo
   const AVISO_CORTE_MS = 60000;
+  const LECTURA_VIEJA_S = 8 * 60;       // lecturas más viejas que esto no se muestran como "en vivo" mientras se actualiza
+  const FIN_VENCIDO_S = 120;            // si la canción terminó hace más de 2 min, la lectura ya caducó
+  const VENTANA_REFRESCO_MS = 22000;    // al entrar con datos viejos, muestra skeleton mientras llegan los eventos en vivo
   const CLAVE_AHORRO = 'doof_radio_ahorro';
 
   const R = {
     datos: null,
     cargadoEn: 0,
+    entroEn: 0,
     falla: '',
     sintonizada: null,
     pestana: 'fav',
@@ -87,16 +91,23 @@
     return `<div class="radio-voz-saldo${bajo ? ' radio-voz-saldo-bajo' : ''}"><span class="radio-progreso-pista"><i style="width:${pct}%"></i></span>
       <small>🎙 Voz de Doof: ${m.saldo.toFixed(2)} · ~${m.especiales} especiales${bajo ? ' · sin saldo para el especial diario' : ''}</small></div>`;
   };
-  const barraCancion = (r) => (r.fin_estimado && r.duracion)
-    ? `<div class="radio-progreso" data-id="${esc(r.id)}" data-fin="${r.fin_estimado}" data-dur="${r.duracion}"><span class="radio-progreso-pista"><i></i></span><span class="radio-progreso-texto"></span></div>`
+  const barraCancion = (r, fila = false) => (r.fin_estimado && r.duracion)
+    ? `<div class="radio-progreso${fila ? ' radio-progreso-fila' : ''}" data-id="${esc(r.id)}" data-fin="${r.fin_estimado}" data-dur="${r.duracion}"><span class="radio-progreso-pista"><i></i></span><span class="radio-progreso-texto"></span></div>`
     : '';
   function moverBarras() {
     const ahora = Date.now() / 1000;
     document.querySelectorAll('#vista-radio .radio-progreso').forEach((el) => {
+      const dur = +el.dataset.dur;
       const queda = +el.dataset.fin - ahora;
-      el.querySelector('i').style.width = `${Math.min(100, Math.max(0, (1 - queda / +el.dataset.dur) * 100))}%`;
-      el.querySelector('.radio-progreso-texto').textContent = queda > 0 ? `queda ${minSeg(queda)}` : 'terminando…';
-      el.classList.toggle('termino', queda <= 0);
+      el.querySelector('i').style.width = `${Math.min(100, Math.max(0, (1 - queda / dur) * 100))}%`;
+      let etiqueta = queda > 0 ? `queda ${minSeg(queda)}` : 'terminando…';
+      if (el.classList.contains('radio-progreso-fila') && queda > 0) {
+        const transcurrido = dur - queda;
+        if (transcurrido >= 0 && transcurrido < 40) etiqueta += ' · recién empezó';
+        else if (queda < 35) etiqueta += ' · casi termina';
+      }
+      el.querySelector('.radio-progreso-texto').textContent = etiqueta;
+      el.classList.toggle('termino', queda <= 0 || (el.classList.contains('radio-progreso-fila') && queda < 35));
       // Las favoritas las relee Doof solo; una del directorio sintonizada se le pide al terminar (una vez por canción).
       const r = porId(el.dataset.id);
       if (queda < -8 && r && !r.favorita && R.sintonizada === r.id && !R.consultando.has(r.id) && R.pedidoAlTerminar !== el.dataset.fin) {
@@ -117,6 +128,7 @@
     cerrar: '<svg class="radio-i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     izq: '<svg class="radio-i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
     der: '<svg class="radio-i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+    refrescar: '<svg class="radio-i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>',
   };
   const ONDAS = (clase = '') => `<div class="radio-ondas ${clase}" aria-hidden="true"><i></i><i></i><i></i><i></i></div>`;
 
@@ -127,16 +139,35 @@
   const porId = (id) => todas().find((r) => r.id === id) || null;
   const enDial = () => todas().filter((r) => r.dial).sort((a, b) => parseFloat(a.dial) - parseFloat(b.dial));
   const cancion = (r) => (r && r.estado === 'match' && r.titulo) ? { titulo: r.titulo, artista: r.artista } : null;
+  const esVieja = (r) => {
+    if (!r || r.propia || !r.favorita) return false;
+    if (!r.ts) return true;
+    const ahora = Date.now() / 1000;
+    if (ahora - r.ts > LECTURA_VIEJA_S) return true;
+    return r.estado === 'match' && !!r.fin_estimado && (ahora - r.fin_estimado) > FIN_VENCIDO_S;
+  };
+  const esperandoActualizacion = (r) => {
+    if (!r || r.propia) return false;
+    if (R.consultando.has(r.id) && esVieja(r)) return true;
+    return esVieja(r) && (Date.now() - R.entroEn < VENTANA_REFRESCO_MS);
+  };
 
-  async function cargar() {
+  async function cargar(forzar = false) {
     if (!app().api) return;
+    if (forzar) {
+      R.entroEn = Date.now();
+      favoritas().forEach((r) => { if (!r.propia) R.consultando.add(r.id); });
+      pintar();
+    }
     try {
-      const datos = await app().api('/radio', {}, 20000, true);
+      const datos = await app().api(forzar ? '/radio?forzar=1' : '/radio', {}, 20000, true);
       const primera = !R.datos;
       R.datos = datos;
       R.cargadoEn = Date.now();
       R.falla = '';
-      R.consultando = new Set(todas().filter((r) => r.consultando).map((r) => r.id));
+      const enCurso = new Set(todas().filter((r) => r.consultando).map((r) => r.id));
+      if (forzar) favoritas().forEach((r) => { if (!r.propia) enCurso.add(r.id); });
+      R.consultando = enCurso;
       if (primera || !porId(R.sintonizada)) elegirAlEntrar();
     } catch (e) {
       R.falla = e && e.sinRed ? 'Sin conexión con la PC' : (e && e.message) || 'No pude leer las radios';
@@ -147,9 +178,11 @@
   }
 
   function elegirAlEntrar() {
-    // Al entrar, la aguja ya está en lo mejor que suena: lo que suena (si estás escuchando), algo de tus gustos, o cualquier canción.
+    // Al entrar, la aguja ya está en lo mejor que suena: lo que suena (si estás escuchando), algo fresco de tus gustos, o cualquier canción.
     const favs = favoritas();
     const r = (R.sonando && porId(R.sonando) && porId(R.sonando).dial ? porId(R.sonando) : null)
+      || favs.find((x) => x.estado === 'match' && !esVieja(x) && x.gusta && x.dial)
+      || favs.find((x) => x.estado === 'match' && !esVieja(x) && x.dial)
       || favs.find((x) => x.estado === 'match' && x.gusta && x.dial)
       || favs.find((x) => x.estado === 'match' && x.dial) || enDial()[0];
     R.sintonizada = r ? r.id : null;
@@ -484,19 +517,25 @@
   function filaRadio(r) {
     const [principal, secundaria, pie] = textoDeEstado(r);
     const consultando = R.consultando.has(r.id);
-    const clase = ['radio-fila', r.estado === 'match' ? '' : r.estado === 'error_stream' ? 'mal' : 'sin',
+    const cargandoVieja = esperandoActualizacion(r);
+    const clase = ['radio-fila', (r.estado === 'match' || cargandoVieja) ? '' : r.estado === 'error_stream' ? 'mal' : 'sin',
       R.sintonizada === r.id ? 'marcada' : '', R.nuevos.has(r.id) ? 'nuevo' : ''].join(' ');
     const sub = r.favorita ? r.nombre : (r.dial ? 'Valencia' : 'Solo internet');
     const dial = r.dial
       ? `<button class="radio-fila-dial" type="button" data-sintonizar="${esc(r.id)}" aria-label="Llevar el dial a ${esc(r.dial)}">${esc(r.dial)}<small>${esc(sub)}</small></button>`
       : `<div class="radio-fila-dial">Web<small>${esc(sub)}</small></div>`;
     let cuerpo;
-    if (!r.favorita && !r.estado && !consultando) {
+    if (cargandoVieja) {
+      cuerpo = `<div class="radio-skel radio-skel-t"></div><div class="radio-skel radio-skel-s"></div><small><em class="radio-comprobando">Escuchando stream…</em></small>`;
+    } else if (!r.favorita && !r.estado && !consultando) {
       cuerpo = `<b>${esc(r.nombre)}</b><button class="radio-que-suena" type="button" data-consultar="${esc(r.id)}">¿Qué suena?</button>`;
     } else if (consultando && !r.estado) {
       cuerpo = `<b>${r.favorita ? principal : esc(r.nombre)}</b><span><em>Escuchando unos segundos…</em></span>`;
     } else {
-      cuerpo = `<b>${principal}</b><span>${secundaria}</span>${pie || consultando ? `<small>${pie}${consultando ? ' · <em class="radio-comprobando">comprobando…</em>' : ''}</small>` : ''}`;
+      const barra = (r.favorita && !r.propia && r.estado === 'match' && r.fin_estimado && r.duracion && !esVieja(r))
+        ? barraCancion(r, true) : '';
+      const pieHTML = barra || (pie || consultando ? `<small>${pie}${consultando ? ' · <em class="radio-comprobando">comprobando…</em>' : ''}</small>` : '');
+      cuerpo = `<b>${principal}</b><span>${secundaria}</span>${pieHTML}`;
       if (!r.favorita && r.estado === 'match') cuerpo = cuerpo.replace('<small>', `<small>${esc(r.nombre)} · `);
     }
     return `<li class="${clase}">${dial}<div class="radio-fila-texto">${cuerpo}</div>
@@ -509,7 +548,8 @@
     const r = porId(R.sintonizada);
     const cabina = $('#radio-cabina');
     if (cabina) cabina.hidden = !(r && r.propia);       // fuera de la caja que se repinta: no se borra lo que Javier está escribiendo
-    $('#radio-sintonizador').classList.toggle('tuya', !!(r && r.estado === 'match' && r.gusta));
+    const cargandoVieja = !!r && esperandoActualizacion(r);
+    $('#radio-sintonizador').classList.toggle('tuya', !!(r && !cargandoVieja && r.estado === 'match' && r.gusta));
     caja.classList.toggle('nuevo', !!r && R.nuevos.has(r.id));
     if (!r) {
       caja.innerHTML = '<div class="radio-sintonizada-texto sin"><b>Aquí no hay ninguna radio</b><small>Desliza hasta un punto o usa las flechas.</small></div>';
@@ -522,7 +562,9 @@
     const consultando = R.consultando.has(r.id);
     const c = cancion(r);
     let texto;
-    if (consultando && !r.estado) {
+    if (cargandoVieja) {
+      texto = `<div class="radio-sintonizada-texto sin"><div class="radio-escuchando">${ONDAS('ambar')}<b>Detectando qué suena ahora…</b></div><div class="radio-skel radio-skel-t"></div><div class="radio-skel radio-skel-s"></div></div>`;
+    } else if (consultando && !r.estado) {
       texto = `<div class="radio-sintonizada-texto sin"><div class="radio-escuchando">${ONDAS('ambar')}<b>Escuchando qué suena…</b></div><small>Unos segundos y te digo</small></div>`;
     } else if (c) {
       const origen = r.origen ? ` · está en ${esc(r.origen)}` : r.gusta ? ' · está en tus gustos' : '';
@@ -543,7 +585,7 @@
     const saltarDoof = (r.propia && c ? `<button class="radio-boton" type="button" data-saltar-doof>${I.der}Saltar</button>` : '')
       // RadioDoof tiene su propia app desde el 20 nov 2026 (repo dj-doof): sigue sonando aunque Jarvis se reinicie.
       + (r.propia ? `<a class="radio-boton" href="https://doof-org.github.io/radiodoof/" target="_blank" rel="noopener">${I.afuera}Abrir DJ Doof</a>` : '');
-    caja.innerHTML = `${texto}<div class="radio-sintonizada-botones">${boton}${saltarDoof}<div class="radio-fila-mini">${c ? enlaceSpotify(c) : ''}${botonEstrella(r)}</div></div>`;
+    caja.innerHTML = `${texto}<div class="radio-sintonizada-botones">${boton}${saltarDoof}<div class="radio-fila-mini">${c && !cargandoVieja ? enlaceSpotify(c) : ''}${botonEstrella(r)}</div></div>`;
     moverBarras();
   }
 
@@ -553,7 +595,7 @@
     let html = '';
     for (let n = 88; n <= 108; n++) html += `<span class="radio-mhz" style="left:${xDe(n)}px">${n}</span>`;
     html += enDial().map((r) => {
-      const clase = r.propia ? 'propia' : !r.favorita ? 'otra' : r.estado === 'error_stream' ? 'mal' : r.estado === 'match' ? (r.gusta ? 'tuya' : 'musica') : '';
+      const clase = r.propia ? 'propia' : !r.favorita ? 'otra' : esperandoActualizacion(r) ? 'escaneando' : r.estado === 'error_stream' ? 'mal' : r.estado === 'match' ? (r.gusta ? 'tuya' : 'musica') : '';
       return `<button class="radio-estacion ${clase}${R.sintonizada === r.id ? ' en-aguja' : ''}${R.nuevos.has(r.id) ? ' nuevo' : ''}" type="button" tabindex="-1"
         style="left:${xDe(r.dial)}px" data-sintonizar="${esc(r.id)}" aria-label="${esc(r.dial)} ${esc(r.nombre)}"><span>${esc(r.dial)}</span><i></i></button>`;
     }).join('');
@@ -610,8 +652,10 @@
 
   function pintarListas() {
     const favs = favoritas();
-    const conMusica = favs.filter((r) => r.estado === 'match').sort((a, b) => (b.gusta ? 1 : 0) - (a.gusta ? 1 : 0));
-    const sin = favs.filter((r) => r.estado !== 'match').sort((a, b) => (a.estado === 'error_stream') - (b.estado === 'error_stream'));
+    const conMusica = favs.filter((r) => r.estado === 'match' || esperandoActualizacion(r))
+      .sort((a, b) => (esperandoActualizacion(a) ? 1 : 0) - (esperandoActualizacion(b) ? 1 : 0) || (b.gusta ? 1 : 0) - (a.gusta ? 1 : 0));
+    const sin = favs.filter((r) => r.estado !== 'match' && !esperandoActualizacion(r))
+      .sort((a, b) => (a.estado === 'error_stream') - (b.estado === 'error_stream'));
     const dir = directorio();
     $('#radio-n-fav').textContent = favs.length;
     $('#radio-n-mas').textContent = dir.length || '';
@@ -626,16 +670,48 @@
     $('#radio-sub-sin').hidden = !sin.length;
     $('#radio-lista-mas').innerHTML = dir.length ? dir.map(filaRadio).join('')
       : `<li class="radio-vacio">${R.datos && R.datos.directorio_listo ? 'No encontré más radios de Valencia que estén transmitiendo.' : 'Estoy buscando las radios de Valencia en el directorio. La primera vez tarda un minuto; aparecen solas.'}</li>`;
+    moverBarras();
   }
 
   function pintarEstado() {
     const caja = $('#radio-estado');
-    if (R.falla) { caja.className = 'radio-estado mal'; caja.innerHTML = `<i></i><span>${esc(R.falla)}</span>`; return; }
-    if (!R.datos) { caja.className = 'radio-estado'; caja.innerHTML = '<i></i><span>Preguntándole a Doof…</span>'; return; }
+    const rail = $('#radio-scan-rail');
+    const bar = $('#radio-scan-bar');
+    const btnRef = $('#radio-refrescar');
+    if (R.falla) {
+      caja.className = 'radio-estado mal';
+      caja.innerHTML = `<i></i><span>${esc(R.falla)}</span>`;
+      if (rail) rail.classList.remove('activo');
+      if (btnRef) btnRef.classList.remove('girando');
+      return;
+    }
+    if (!R.datos) {
+      caja.className = 'radio-estado escaneando';
+      caja.innerHTML = '<i></i><span>Preguntándole a Doof…</span>';
+      if (rail) rail.classList.add('activo');
+      if (bar) bar.style.width = '18%';
+      if (btnRef) btnRef.classList.add('girando');
+      return;
+    }
     const favs = favoritas();
-    const conMusica = favs.filter((r) => r.estado === 'match').length;
-    const ultima = Math.max(0, ...favs.map((r) => r.ts || 0));
+    const fm = favs.filter((r) => !r.propia);
+    const pendientes = fm.filter((r) => R.consultando.has(r.id) || esperandoActualizacion(r));
     const v = R.datos.vigia;
+    if (pendientes.length && fm.length) {
+      const listas = fm.length - pendientes.length;
+      caja.className = 'radio-estado escaneando';
+      caja.innerHTML = `<i></i><span>Actualizando favoritas… (${listas} de ${fm.length} listas)${v.activo && !v.buscando ? ' · vigía hasta las ' + esc(v.hasta) : ''}</span>`;
+      if (rail) rail.classList.add('activo');
+      if (bar) bar.style.width = `${Math.max(12, Math.round((listas / fm.length) * 100))}%`;
+      if (btnRef) btnRef.classList.add('girando');
+      return;
+    }
+    if (rail) rail.classList.remove('activo');
+    if (bar) bar.style.width = '0%';
+    if (btnRef) btnRef.classList.remove('girando');
+    const conMusica = favs.filter((r) => r.estado === 'match').length;
+    const baseTs = fm.length ? fm : favs;
+    const ultima = Math.max(0, ...baseTs.map((r) => r.ts || 0));
     caja.className = 'radio-estado vivo';
     caja.innerHTML = `<i></i><span>En vivo · ${conMusica} de ${favs.length} con música${ultima ? ' · última lectura ' + hace(ultima) : ' · escuchando…'}${v.activo && !v.buscando ? ' · vigía hasta las ' + esc(v.hasta) : ''}</span>`;
   }
@@ -725,7 +801,11 @@
     const caja = $('#radio-contenido');
     if (!caja || R.pintado) return;
     caja.innerHTML = `
-      <p class="radio-estado" id="radio-estado" aria-live="polite"><i></i><span>Preguntándole a Doof…</span></p>
+      <div class="radio-estado-fila">
+        <p class="radio-estado" id="radio-estado" aria-live="polite"><i></i><span>Preguntándole a Doof…</span></p>
+        <button class="radio-refrescar" id="radio-refrescar" type="button" aria-label="Refrescar radios ahora" title="Refrescar ahora">${I.refrescar}</button>
+      </div>
+      <div class="radio-scan-rail" id="radio-scan-rail" aria-hidden="true"><i id="radio-scan-bar"></i></div>
       <section class="radio-sintonizador" id="radio-sintonizador" aria-label="Sintonizador FM">
         <div class="radio-lectura">
           <button class="radio-saltar" type="button" id="radio-anterior" aria-label="Radio anterior">${I.izq}</button>
@@ -847,6 +927,7 @@
     }, { passive: false });
     $('#radio-anterior').addEventListener('click', () => saltar(-1));
     $('#radio-siguiente').addEventListener('click', () => saltar(1));
+    $('#radio-refrescar').addEventListener('click', () => cargar(true));
 
     const buscar = $('#radio-buscar');
     buscar.addEventListener('input', () => { R.busqueda = buscar.value; pintarBusqueda(); });
@@ -964,6 +1045,7 @@
   function entrar() {
     armar();
     R.activa = true;
+    R.entroEn = Date.now();
     if (R.datos) { elegirSiHaceFalta(); pintar(); }
     cargar();
     clearInterval(R.reloj);
