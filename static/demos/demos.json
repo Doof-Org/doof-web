@@ -1,5 +1,29 @@
 [
   {
+    "id": "radio-rapida",
+    "titulo": "Radio Instantánea — Prototipo UX",
+    "subtitulo": "Simulador interactivo para comparar el tiempo de detección de canciones (Buffer PC ~1.5 s vs 5 s vs actual) y la nueva UX sin datos viejos de hace 11 h.",
+    "estado": "Prototipo",
+    "fecha": "2026-12-20",
+    "etiquetas": ["Radio", "UX", "Vigía FM", "DoofApp"],
+    "archivo": "static/demos/radio-rapida.html",
+    "notas": [
+      {
+        "titulo": "La idea",
+        "texto": "Eliminar la espera de ~25–30 s y las canciones viejas de hace 11 horas al abrir la sección Radio. Permite probar en vivo la diferencia entre Buffer circular en la PC (~1.5 s), muestra rápida de 5 s (~4.5 s) y el flujo actual."
+      },
+      {
+        "titulo": "Mejoras visuales incluidas",
+        "texto": "Barra de estado honesta con botón de refresco, skeleton limpio (o dato viejo atenuado) mientras actualiza, y mini barras de progreso en cada fila para ver si una canción recién empezó o casi termina."
+      }
+    ],
+    "pendientes": [
+      "Elegir entre Opción 1 (Buffer circular en PC) u Opción 2 (Muestra 5 s + worker residente + pre-escaneo)",
+      "Elegir estilo de carga por fila: skeleton limpio o dato viejo atenuado",
+      "Implementar en radio_escaner.py, radio_fm.py y static/radio.js"
+    ]
+  },
+  {
     "id": "bms-tv-ch52",
     "titulo": "BMS 3.5\" — Salvapantallas CH 52 OVATV",
     "subtitulo": "Salvapantallas anti-burn-in estilo Spelunkr.tv (Canal 52 OVATV) para la pantallita del BMS cuando está en reposo de 00:00 a 05:30 AM.",

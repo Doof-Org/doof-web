@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DoofApp — Radio Instantánea (Prototipo)</title>
+<style>
+  :root {
+    --fondo: #0e0f12;
+    --fondo-hondo: #09090b;
+    --superficie: #17191e;
+    --superficie-2: #1f2229;
+    --borde: #2a2e37;
+    --borde-suave: #212329;
+    --borde-fuerte: #383d48;
+    --texto: #ecedf0;
+    --texto-2: #b9bdc7;
+    --muted: #9da2ad;
+    --tenue: #8b909b;
+    --acento: #5b8cff;
+    --acento-claro: #93b4ff;
+    --acento-suave: rgba(91, 140, 255, .16);
+    --sobre-acento: #06122e;
+    --verde: #5fd0a0;
+    --verde-suave: rgba(95, 208, 160, .14);
+    --ambar: #e0b26a;
+    --ambar-suave: rgba(224, 178, 106, .14);
+    --rojo: #e8788a;
+    --r-s: 10px;
+    --r-m: 14px;
+    --r-l: 20px;
+    --curva: cubic-bezier(.22, 1, .36, 1);
+    --fuente: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --px-mhz: 150px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--fondo-hondo);
+    color: var(--texto);
+    font-family: var(--fuente);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  svg { display: block; }
+
+  .shell {
+    max-width: 520px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    background: var(--fondo);
+    padding-bottom: 92px;
+  }
+
+  /* Barra de prueba del prototipo */
+  .sim-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(14, 15, 18, .92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--borde-suave);
+    padding: 10px 14px;
+  }
+  .sim-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .sim-title {
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--acento-claro);
+    letter-spacing: .02em;
+    text-transform: uppercase;
+  }
+  .sim-timer {
+    font-size: 12.5px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--superficie-2);
+    color: var(--texto-2);
+  }
+  .sim-timer.listo { background: var(--verde-suave); color: var(--verde); }
+  .sim-timer.cargando { background: var(--ambar-suave); color: var(--ambar); }
+
+  .sim-modes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .sim-btn {
+    padding: 7px 6px;
+    border-radius: 10px;
+    border: 1px solid var(--borde);
+    background: var(--superficie);
+    text-align: center;
+    transition: background .2s, border-color .2s, transform .15s;
+  }
+  .sim-btn:active { transform: scale(.97); }
+  .sim-btn b { display: block; font-size: 12px; font-weight: 650; color: var(--texto); }
+  .sim-btn small { display: block; font-size: 10.5px; color: var(--tenue); margin-top: 1px; }
+  .sim-btn.on {
+    border-color: var(--acento);
+    background: var(--acento-suave);
+  }
+  .sim-btn.on b { color: var(--acento-claro); }
+
+  .sim-sub {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--tenue);
+  }
+  .sim-toggle {
+    display: inline-flex;
+    gap: 4px;
+    background: var(--fondo-hondo);
+    padding: 2px;
+    border-radius: 8px;
+    border: 1px solid var(--borde-suave);
+  }
+  .sim-toggle button {
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .sim-toggle button.on { background: var(--superficie-2); color: var(--texto); }
+
+  /* Contenido estilo DoofApp */
+  .app-body { padding: 14px 16px 24px; }
+
+  /* Línea de estado mejorada */
+  .estado-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .radio-estado {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--texto-2);
+    min-width: 0;
+  }
+  .radio-estado i {
+    width: 9px; height: 9px; border-radius: 50%; flex: none;
+    background: var(--tenue);
+  }
+  .radio-estado.vivo i {
+    background: var(--verde);
+    animation: latido-verde 2s var(--curva) infinite;
+  }
+  .radio-estado.escaneando i {
+    background: var(--ambar);
+    animation: latido-ambar 1.2s var(--curva) infinite;
+  }
+  @keyframes latido-verde { 0% { box-shadow: 0 0 0 0 rgba(95, 208, 160, .55); } 70%, 100% { box-shadow: 0 0 0 7px rgba(95, 208, 160, 0); } }
+  @keyframes latido-ambar { 0% { box-shadow: 0 0 0 0 rgba(224, 178, 106, .55); } 70%, 100% { box-shadow: 0 0 0 7px rgba(224, 178, 106, 0); } }
+
+  .btn-refrescar {
+    width: 34px; height: 34px; border-radius: 10px; flex: none;
+    display: grid; place-items: center;
+    border: 1px solid var(--borde-suave);
+    background: var(--superficie);
+    color: var(--texto-2);
+    transition: background .2s, color .2s, transform .15s;
+  }
+  .btn-refrescar:hover { background: var(--superficie-2); color: var(--texto); }
+  .btn-refrescar:active { transform: scale(.92); }
+  .btn-refrescar.girando svg { animation: girar .9s linear infinite; color: var(--ambar); }
+  @keyframes girar { to { transform: rotate(360deg); } }
+
+  /* Barra fina de progreso de escaneo */
+  .scan-rail {
+    height: 2px;
+    margin-top: 8px;
+    border-radius: 2px;
+    background: transparent;
+    overflow: hidden;
+    transition: opacity .3s;
+  }
+  .scan-rail.activo { background: var(--borde-suave); }
+  .scan-rail i {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--acento), var(--verde));
+    transition: width .35s var(--curva);
+  }
+
+  /* Sintonizador */
+  .radio-sintonizador {
+    margin-top: 12px;
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--r-l);
+    background: var(--fondo-hondo);
+    overflow: hidden;
+    transition: border-color .3s;
+  }
+  .radio-sintonizador.tuya { border-color: rgba(95, 208, 160, .45); }
+  .radio-lectura {
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 8px 2px;
+  }
+  .radio-saltar {
+    width: 44px; height: 44px; display: grid; place-items: center;
+    border-radius: 12px; color: var(--texto-2);
+  }
+  .radio-saltar:hover { background: var(--superficie); color: var(--texto); }
+  .radio-frecuencia { text-align: center; }
+  .radio-frecuencia b {
+    font-size: 44px; font-weight: 700; letter-spacing: -.045em; line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .radio-frecuencia b small { margin-left: 4px; font-size: 13px; font-weight: 600; color: var(--tenue); }
+  .radio-frecuencia span { display: block; margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--texto-2); }
+
+  .radio-marco { position: relative; }
+  .radio-dial {
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+    padding-inline: 50%; height: 86px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+  }
+  .radio-dial::-webkit-scrollbar { display: none; }
+  .radio-escala {
+    position: relative;
+    width: calc(20.5 * var(--px-mhz));
+    height: 100%;
+    background:
+      repeating-linear-gradient(90deg, var(--borde-fuerte) 0 1px, transparent 1px calc(var(--px-mhz) / 10)) 0 58px / 100% 7px no-repeat,
+      repeating-linear-gradient(90deg, var(--muted) 0 1px, transparent 1px var(--px-mhz)) calc(var(--px-mhz) / 2) 52px / calc(100% - var(--px-mhz) / 2) 13px no-repeat;
+  }
+  .radio-mhz {
+    position: absolute; top: 68px; transform: translateX(-50%);
+    font-size: 10.5px; color: var(--tenue); font-variant-numeric: tabular-nums; pointer-events: none;
+  }
+  .radio-estacion {
+    position: absolute; top: 8px; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 2px 4px;
+  }
+  .radio-estacion span { font-size: 11.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .radio-estacion i { width: 9px; height: 9px; border-radius: 50%; background: var(--tenue); transition: transform .25s var(--curva), background .25s; }
+  .radio-estacion.musica i { background: var(--verde); }
+  .radio-estacion.tuya i { background: var(--verde); box-shadow: 0 0 0 4px var(--verde-suave); }
+  .radio-estacion.propia i { background: var(--acento); box-shadow: 0 0 0 4px rgba(91, 140, 255, .22); }
+  .radio-estacion.propia span { color: var(--acento); }
+  .radio-estacion.escaneando i { background: var(--ambar); animation: latido-ambar 1.2s infinite; }
+  .radio-estacion.en-aguja span { color: var(--texto); }
+  .radio-estacion.en-aguja i { transform: scale(1.3); }
+  .radio-aguja {
+    position: absolute; left: 50%; top: 2px; height: 66px; width: 2px; margin-left: -1px;
+    border-radius: 2px; background: var(--acento); box-shadow: 0 0 12px rgba(91, 140, 255, .55); pointer-events: none;
+  }
+  .radio-aguja::before {
+    content: ""; position: absolute; top: -2px; left: 50%; width: 10px; height: 10px; margin-left: -5px;
+    border-radius: 3px; background: var(--acento); transform: rotate(45deg);
+  }
+
+  /* Tarjeta de estación sintonizada */
+  .radio-sintonizada {
+    display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 14px;
+    padding: 14px 16px 16px; border-top: 1px solid var(--borde-suave); min-height: 104px;
+  }
+  .radio-sintonizada.nuevo { animation: destello 1.8s var(--curva); }
+  @keyframes destello { from { background: rgba(95, 208, 160, .16); } to { background: transparent; } }
+  .radio-sintonizada-texto { min-width: 0; }
+  .radio-tuya { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 12.5px; font-weight: 650; color: var(--verde); }
+  .radio-sintonizada-texto b { display: block; font-size: 17px; font-weight: 650; line-height: 1.25; }
+  .radio-sintonizada-texto > span { display: block; margin-top: 2px; font-size: 14px; color: var(--texto-2); }
+  .radio-sintonizada-texto small { display: block; margin-top: 6px; font-size: 12px; color: var(--tenue); }
+  .radio-sintonizada-botones { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+
+  .radio-boton {
+    display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 16px;
+    border-radius: 999px; font-size: 14px; font-weight: 650; white-space: nowrap;
+    background: var(--acento); color: var(--sobre-acento);
+    transition: background .2s, transform .15s;
+  }
+  .radio-boton:active { transform: scale(.96); }
+  .radio-spotify {
+    display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px;
+    border: 1px solid rgba(95, 208, 160, .4); border-radius: 999px;
+    color: var(--verde); font-size: 12px; font-weight: 650; text-decoration: none;
+  }
+
+  /* Barra de progreso */
+  .radio-progreso { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .radio-progreso-pista { flex: 1; height: 3px; border-radius: 2px; background: var(--borde); overflow: hidden; }
+  .radio-progreso-pista i { display: block; height: 100%; border-radius: inherit; background: var(--acento); transition: width 1s linear; }
+  .radio-progreso-texto { font-size: 11.5px; color: var(--tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .radio-progreso.termino .radio-progreso-pista i { background: var(--ambar); }
+  .radio-progreso.termino .radio-progreso-texto { color: var(--ambar); }
+
+  /* También de lo tuyo */
+  .radio-tambien {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+    margin-top: 10px; font-size: 12.5px; color: var(--tenue);
+  }
+  .radio-tambien button {
+    display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px 0 9px;
+    border: 1px solid rgba(95, 208, 160, .35); border-radius: 999px;
+    color: var(--texto-2); font-size: 12.5px;
+  }
+  .radio-tambien button i { width: 7px; height: 7px; border-radius: 50%; background: var(--verde); }
+  .radio-tambien button b { color: var(--texto); font-variant-numeric: tabular-nums; }
+
+  /* Pestañas */
+  .radio-pestanas {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+    margin-top: 18px; padding: 4px; border-radius: var(--r-m);
+    background: var(--fondo-hondo); border: 1px solid var(--borde-suave);
+  }
+  .radio-pestanas button {
+    height: 38px; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: var(--muted);
+  }
+  .radio-pestanas button.on { background: var(--superficie-2); color: var(--texto); }
+  .radio-pestanas button span { margin-left: 4px; color: var(--tenue); font-weight: 500; }
+
+  /* Listas */
+  .radio-subtitulo {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin: 18px 0 4px; font-size: 12.5px; font-weight: 600; color: var(--tenue);
+  }
+  .radio-lista { list-style: none; margin: 0; padding: 0; }
+  .radio-fila {
+    display: grid; grid-template-columns: 60px 1fr auto; align-items: center; gap: 10px;
+    padding: 11px 8px; margin: 0 -8px;
+    border-bottom: 1px solid var(--borde-suave); border-radius: var(--r-s);
+    transition: background .25s, opacity .25s;
+  }
+  .radio-fila:last-child { border-bottom: 0; }
+  .radio-fila.marcada { background: var(--acento-suave); }
+  .radio-fila.nuevo { animation: destello 1.8s var(--curva); }
+  .radio-fila.vieja { opacity: .62; }
+
+  .radio-fila-dial {
+    font-size: 19px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+    line-height: 1.05; text-align: left;
+  }
+  .radio-fila-dial small {
+    display: block; margin-top: 3px; font-size: 11px; font-weight: 550; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .radio-fila-texto { min-width: 0; }
+  .radio-fila-texto b {
+    display: block; font-size: 14.5px; font-weight: 600; line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .radio-fila-meta {
+    display: flex; align-items: center; gap: 6px; margin-top: 2px;
+    font-size: 12.5px; color: var(--texto-2); min-width: 0;
+  }
+  .radio-fila-meta em { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .radio-etiqueta {
+    flex: none; display: inline-flex; align-items: center; gap: 3px;
+    padding: 1px 7px; border-radius: 999px;
+    background: var(--verde-suave); color: var(--verde);
+    font-size: 10.5px; font-weight: 650;
+  }
+  .radio-etiqueta.ambar { background: var(--ambar-suave); color: var(--ambar); }
+  .radio-etiqueta.fresca { background: rgba(91, 140, 255, .16); color: var(--acento-claro); }
+
+  /* Mini barra de progreso en cada fila */
+  .fila-progreso-wrap {
+    display: flex; align-items: center; gap: 8px; margin-top: 5px;
+  }
+  .fila-progreso {
+    flex: 0 0 72px; height: 3px; border-radius: 2px; background: var(--borde); overflow: hidden;
+  }
+  .fila-progreso i { display: block; height: 100%; background: var(--acento); border-radius: inherit; }
+  .fila-progreso.termino i { background: var(--ambar); }
+  .fila-pie { font-size: 11.5px; color: var(--tenue); font-variant-numeric: tabular-nums; }
+  .fila-pie.ambar { color: var(--ambar); }
+
+  /* Skeleton shimmer */
+  .skel {
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--superficie) 25%, var(--superficie-2) 50%, var(--superficie) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.3s ease-in-out infinite;
+  }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  .skel-t { height: 15px; width: 68%; }
+  .skel-s { height: 12px; width: 46%; margin-top: 6px; }
+  .skel-p { height: 10px; width: 32%; margin-top: 6px; }
+
+  .radio-play {
+    width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 50%;
+    border: 1px solid var(--borde); background: var(--superficie); color: var(--acento-claro);
+    transition: background .2s, transform .15s;
+  }
+  .radio-play:active { transform: scale(.93); }
+  .radio-play.sonando { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
+
+  /* Ondas */
+  .ondas { display: inline-flex; align-items: flex-end; gap: 2.5px; width: 16px; height: 14px; }
+  .ondas i { flex: 1; height: 30%; border-radius: 2px; background: var(--ambar); animation: onda .9s ease-in-out infinite; }
+  .ondas i:nth-child(2) { animation-delay: -.25s; }
+  .ondas i:nth-child(3) { animation-delay: -.5s; }
+  .ondas.azul i { background: var(--acento-claro); }
+  @keyframes onda { 50% { height: 100%; } }
+
+  /* Mini reproductor fijo abajo */
+  .mini-player {
+    position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%);
+    width: min(492px, calc(100% - 24px));
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px 10px 14px;
+    border: 1px solid var(--borde-fuerte); border-radius: var(--r-l);
+    background: var(--superficie-2);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .6);
+    z-index: 30;
+  }
+  .mini-player[hidden] { display: none; }
+  .mini-player-txt { flex: 1; min-width: 0; }
+  .mini-player-txt b { display: block; font-size: 13.5px; font-weight: 650; }
+  .mini-player-txt span { display: block; font-size: 12px; color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-btn {
+    width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--acento); color: var(--sobre-acento);
+  }
+  .mini-close { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
+
+  /* Nota explicativa al pie */
+  .nota-proto {
+    margin-top: 22px; padding: 12px 14px; border-radius: var(--r-m);
+    border: 1px solid var(--borde-suave); background: var(--superficie);
+    font-size: 12.5px; line-height: 1.5; color: var(--texto-2);
+  }
+  .nota-proto b { color: var(--texto); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- Barra interactiva para comparar los 3 modos -->
+  <div class="sim-bar">
+    <div class="sim-top">
+      <span class="sim-title">Simulador de entrada a Radio</span>
+      <span class="sim-timer" id="sim-timer">0.0 s</span>
+    </div>
+    <div class="sim-modes">
+      <button class="sim-btn on" data-modo="buffer" type="button">
+        <b>Opción 1: Buffer</b>
+        <small>~1.5 s reales</small>
+      </button>
+      <button class="sim-btn" data-modo="rapido" type="button">
+        <b>Opción 2: 5 s</b>
+        <small>~4.5 s reales</small>
+      </button>
+      <button class="sim-btn" data-modo="actual" type="button">
+        <b>Como hoy</b>
+        <small>~22 s · 11 h viejo</small>
+      </button>
+    </div>
+    <div class="sim-sub">
+      <span>Mientras actualiza:</span>
+      <div class="sim-toggle">
+        <button class="on" data-ux="skeleton" type="button">Skeleton limpio</button>
+        <button data-ux="atenuado" type="button">Dato viejo atenuado</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-body">
+    <div class="estado-wrap">
+      <p class="radio-estado" id="estado"><i></i><span></span></p>
+      <button class="btn-refrescar" id="btn-refrescar" type="button" aria-label="Refrescar radios ahora" title="Refrescar ahora">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>
+        </svg>
+      </button>
+    </div>
+    <div class="scan-rail" id="scan-rail"><i id="scan-bar"></i></div>
+
+    <!-- Sintonizador FM -->
+    <section class="radio-sintonizador" id="sintonizador">
+      <div class="radio-lectura">
+        <button class="radio-saltar" id="btn-prev" type="button" aria-label="Anterior">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="radio-frecuencia">
+          <b id="mhz-num">107.9<small>MHz</small></b>
+          <span id="mhz-nombre">Frenesí</span>
+        </div>
+        <button class="radio-saltar" id="btn-next" type="button" aria-label="Siguiente">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div class="radio-marco">
+        <div class="radio-dial" id="dial"><div class="radio-escala" id="escala"></div></div>
+        <div class="radio-aguja"></div>
+      </div>
+      <div class="radio-sintonizada" id="sintonizada"></div>
+    </section>
+
+    <div class="radio-tambien" id="tambien"></div>
+
+    <div class="radio-pestanas">
+      <button class="on" type="button">Favoritas <span>7</span></button>
+      <button type="button">Más radios <span>38</span></button>
+    </div>
+
+    <h3 class="radio-subtitulo"><span>Sonando ahora</span><span id="cnt-musica">0</span></h3>
+    <ul class="radio-lista" id="lista-musica"></ul>
+
+    <h3 class="radio-subtitulo" id="sub-sin" hidden><span>Sin canción ahora</span><span id="cnt-sin">0</span></h3>
+    <ul class="radio-lista" id="lista-sin"></ul>
+
+    <div class="nota-proto" id="nota-proto"></div>
+  </div>
+</div>
+
+<!-- Mini reproductor -->
+<div class="mini-player" id="mini-player" hidden>
+  <div class="ondas azul"><i></i><i></i><i></i></div>
+  <div class="mini-player-txt">
+    <b id="mp-dial"></b>
+    <span id="mp-cancion"></span>
+  </div>
+  <button class="mini-btn" id="mp-pausa" type="button" aria-label="Pausar">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+  </button>
+  <button class="mini-close" id="mp-cerrar" type="button" aria-label="Cerrar">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+</div>
+
+<script>
+(() => {
+  const PX_MHZ = 150, F_MIN = 87.5;
+  const PLAY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L8.5 4.64A1 1 0 0 0 7 5.5z"/></svg>';
+  const PAUSA = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+  const HEART = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+
+  const BASE = [
+    {
+      id: 'radiodoof', dial: '87.5', nombre: 'RadioDoof', propia: true,
+      vieja: { estado: 'match', titulo: 'Memoria Muscular', artista: 'Los Mesoneros', dur: 230, queda: 145 },
+      nueva: { estado: 'match', titulo: 'Memoria Muscular', artista: 'Los Mesoneros', dur: 230, queda: 145, gusta: false }
+    },
+    {
+      id: 'intensa', dial: '91.9', nombre: 'Intensa',
+      vieja: { estado: 'match', titulo: 'Titi Me Preguntó', artista: 'Bad Bunny', haceH: 11 },
+      nueva: { estado: 'match', titulo: 'Pam Pam', artista: 'Wisin & Yandel', dur: 226, queda: 198, gusta: 'Spotify' }
+    },
+    {
+      id: 'lamega', dial: '95.7', nombre: 'La Mega',
+      vieja: { estado: 'match', titulo: 'vampire', artista: 'Olivia Rodrigo', haceH: 11 },
+      nueva: { estado: 'match', titulo: 'drop dead', artista: 'Olivia Rodrigo', dur: 205, queda: 122, gusta: false }
+    },
+    {
+      id: 'exitos', dial: '99.1', nombre: 'Éxitos',
+      vieja: { estado: 'sin_match', ultima: 'De Música Ligera · Soda Stereo', haceH: 11 },
+      nueva: { estado: 'sin_match', ultima: 'De Música Ligera · Soda Stereo' }
+    },
+    {
+      id: 'circuitox', dial: '102.7', nombre: 'Circuito X',
+      vieja: { estado: 'match', titulo: 'Así', artista: 'Abraham Mateo', haceH: 11 },
+      nueva: { estado: 'match', titulo: 'Blinding Lights', artista: 'The Weeknd', dur: 200, queda: 26, gusta: 'Spotify' }
+    },
+    {
+      id: 'lider', dial: '106.7', nombre: 'Líder',
+      vieja: { estado: 'match', titulo: 'Levitating', artista: 'Dua Lipa', haceH: 11 },
+      nueva: { estado: 'match', titulo: 'Houdini', artista: 'Dua Lipa', dur: 186, queda: 162, gusta: 'Spotify' }
+    },
+    {
+      id: 'frenesi', dial: '107.9', nombre: 'Frenesí',
+      vieja: { estado: 'match', titulo: 'Cómo Diablos (Remasterizado)', artista: 'Maná', haceH: 11, gusta: 'te gusta' },
+      nueva: { estado: 'match', titulo: 'Sin Miedo', artista: 'Rawayana', dur: 218, queda: 185, gusta: 'te gusta' }
+    }
+  ];
+
+  // Tiempos simulados (ms) en los que llega cada emisora desde la PC
+  const TIEMPOS = {
+    buffer: { intensa: 750, lider: 950, frenesi: 1150, lamega: 1350, exitos: 1550, circuitox: 1750 },
+    rapido: { intensa: 2600, lider: 3200, frenesi: 3700, lamega: 4200, exitos: 4800, circuitox: 5400 },
+    actual: { intensa: 8500, lider: 11500, frenesi: 14500, lamega: 17500, exitos: 20500, circuitox: 23500 }
+  };
+
+  const NOTAS = {
+    buffer: '<b>Opción 1 (Buffer circular en la PC):</b> La PC mantiene en RAM los últimos 6 s de tus favoritas sin llamar a Shazam. Al entrar, dispara Shazam en paralelo y las canciones caen en <b>~1–2 s</b>. Puedes darle Play a cualquier radio incluso antes de que termine.',
+    rapido: '<b>Opción 2 (Muestra 5 s + worker residente + pre-escaneo):</b> Sin dejar streams abiertos 24/7. Baja 5 s de audio en cuanto abres DoofApp, con el proceso de Python 3.12 ya encendido y sin bloquear por iTunes. Todo listo en <b>~4–5 s</b>.',
+    actual: '<b>Como funciona hoy:</b> Muestra canciones de hace 11 horas como si fueran en vivo ("terminando…") y tarda hasta ~25 s entre despertar el bucle (2 s), abrir Python 3.12 (2 s), bajar 10 s de audio lento y esperar iTunes.'
+  };
+
+  let modo = 'buffer';
+  let ux = 'skeleton';
+  let sintonizada = 'frenesi';
+  let sonando = null;
+  let pausado = false;
+  let estado = {};
+  let timers = [];
+  let tInicio = 0;
+  let relojCrono = 0;
+  let escaneando = false;
+
+  const $ = (s) => document.querySelector(s);
+  const minSeg = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const xDe = (d) => (parseFloat(d) - F_MIN) * PX_MHZ;
+
+  function iniciarSimulacion() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    clearInterval(relojCrono);
+    tInicio = performance.now();
+    escaneando = true;
+    $('#btn-refrescar').classList.add('girando');
+    $('#sim-timer').className = 'sim-timer cargando';
+    $('#nota-proto').innerHTML = NOTAS[modo];
+
+    estado = {};
+    for (const r of BASE) {
+      if (r.propia) {
+        estado[r.id] = { listo: true, nuevo: false, ...r.nueva, ts: Date.now() / 1000 };
+      } else {
+        estado[r.id] = { listo: false, nuevo: false, ...r.vieja };
+      }
+    }
+    pintar(true);
+
+    relojCrono = setInterval(() => {
+      const seg = (performance.now() - tInicio) / 1000;
+      $('#sim-timer').textContent = seg.toFixed(1) + ' s';
+      if (!escaneando) {
+        clearInterval(relojCrono);
+        $('#sim-timer').className = 'sim-timer listo';
+      }
+    }, 100);
+
+    const mapa = TIEMPOS[modo];
+    const ids = Object.keys(mapa);
+    let completadas = 0;
+    for (const id of ids) {
+      const t = setTimeout(() => {
+        const base = BASE.find((x) => x.id === id);
+        estado[id] = { listo: true, nuevo: true, ...base.nueva, ts: Date.now() / 1000 };
+        completadas++;
+        if (completadas === ids.length) {
+          escaneando = false;
+          $('#btn-refrescar').classList.remove('girando');
+        }
+        pintar(false);
+        setTimeout(() => { if (estado[id]) { estado[id].nuevo = false; } }, 1800);
+      }, mapa[id]);
+      timers.push(t);
+    }
+  }
+
+  function pintarDial(mover) {
+    const escala = $('#escala');
+    let html = '';
+    for (let n = 88; n <= 108; n++) html += `<span class="radio-mhz" style="left:${xDe(n)}px">${n}</span>`;
+    html += BASE.map((r) => {
+      const e = estado[r.id];
+      let cls = r.propia ? 'propia' : (!e.listo && modo !== 'actual' ? 'escaneando' : e.estado === 'match' ? (e.gusta ? 'tuya' : 'musica') : '');
+      return `<button class="radio-estacion ${cls}${sintonizada === r.id ? ' en-aguja' : ''}" style="left:${xDe(r.dial)}px" data-sint="${r.id}" type="button"><span>${r.dial}</span><i></i></button>`;
+    }).join('');
+    escala.innerHTML = html;
+    const r = BASE.find((x) => x.id === sintonizada);
+    if (r) {
+      $('#mhz-num').innerHTML = `${r.dial}<small>MHz</small>`;
+      $('#mhz-nombre').textContent = r.nombre;
+      if (mover) $('#dial').scrollTo({ left: xDe(r.dial), behavior: 'smooth' });
+    }
+  }
+
+  function pintarEstado() {
+    const total = BASE.length - 1;
+    const listas = BASE.filter((r) => !r.propia && estado[r.id].listo).length;
+    const conMusica = BASE.filter((r) => estado[r.id].estado === 'match' && (estado[r.id].listo || modo === 'actual')).length;
+    const el = $('#estado');
+    const rail = $('#scan-rail');
+    const bar = $('#scan-bar');
+
+    if (escaneando && modo !== 'actual') {
+      el.className = 'radio-estado escaneando';
+      el.innerHTML = `<i></i><span>Actualizando favoritas… (${listas} de ${total} listas)</span>`;
+      rail.classList.add('activo');
+      bar.style.width = `${Math.max(12, Math.round((listas / total) * 100))}%`;
+    } else if (escaneando && modo === 'actual') {
+      el.className = 'radio-estado vivo';
+      el.innerHTML = `<i></i><span>En vivo · ${conMusica} de ${BASE.length} con música · última lectura hace 1 s</span>`;
+      rail.classList.remove('activo');
+      bar.style.width = '0%';
+    } else {
+      el.className = 'radio-estado vivo';
+      el.innerHTML = `<i></i><span>En vivo · ${conMusica} de ${BASE.length} con música · recién actualizado</span>`;
+      rail.classList.remove('activo');
+      bar.style.width = '100%';
+    }
+  }
+
+  function pintarSintonizada() {
+    const r = BASE.find((x) => x.id === sintonizada);
+    const e = estado[r.id];
+    const caja = $('#sintonizada');
+    const sint = $('#sintonizador');
+    const esActiva = sonando === r.id && !pausado;
+    const mostrarVieja = !e.listo && (modo === 'actual' || ux === 'atenuado');
+
+    sint.classList.toggle('tuya', !!(e.listo && e.gusta) || (modo === 'actual' && !!e.gusta));
+    caja.classList.toggle('nuevo', !!e.nuevo);
+
+    const btnPlay = `<button class="radio-boton" data-play="${r.id}" type="button">${esActiva ? PAUSA + 'Pausar' : PLAY + 'Escuchar'}</button>`;
+
+    if (!e.listo && !mostrarVieja) {
+      caja.innerHTML = `
+        <div class="radio-sintonizada-texto">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <div class="ondas"><i></i><i></i><i></i></div>
+            <span style="font-size:13.5px;color:var(--ambar);font-weight:600;">Detectando qué suena ahora…</span>
+          </div>
+          <div class="skel skel-t"></div>
+          <div class="skel skel-s"></div>
+        </div>
+        <div class="radio-sintonizada-botones">${btnPlay}</div>`;
+      return;
+    }
+
+    if (e.estado === 'match') {
+      const pct = e.dur ? Math.min(100, Math.round(((e.dur - e.queda) / e.dur) * 100)) : 100;
+      const termino = !e.listo && modo === 'actual';
+      const barra = (e.dur || termino)
+        ? `<div class="radio-progreso${termino ? ' termino' : ''}"><span class="radio-progreso-pista"><i style="width:${termino ? 100 : pct}%"></i></span><span class="radio-progreso-texto">${termino ? 'terminando…' : 'queda ' + minSeg(e.queda)}</span></div>`
+        : '';
+      const pie = !e.listo
+        ? (modo === 'actual' ? `Reconocida hace ${e.haceH} h · está en tus gustos` : `Última vez hace ${e.haceH} h · <span style="color:var(--ambar)">actualizando…</span>`)
+        : (r.propia ? 'Tu música · Doof al micrófono' : `Reconocida ahora mismo${e.gusta ? ' · ' + e.gusta : ''}`);
+      caja.innerHTML = `
+        <div class="radio-sintonizada-texto" style="${!e.listo && ux === 'atenuado' && modo !== 'actual' ? 'opacity:.65' : ''}">
+          ${e.gusta && (e.listo || modo === 'actual') ? `<div class="radio-tuya">${HEART}Es de lo tuyo</div>` : ''}
+          <b>${e.titulo}</b>
+          <span>${e.artista}</span>
+          ${barra}
+          <small>${pie}</small>
+        </div>
+        <div class="radio-sintonizada-botones">
+          ${btnPlay}
+          <a class="radio-spotify" href="#spotify" onclick="return false;">Spotify ↗</a>
+        </div>`;
+    } else {
+      caja.innerHTML = `
+        <div class="radio-sintonizada-texto">
+          <b style="color:var(--texto-2);font-size:15px;">Hablan, anuncios o algo que no reconozco</b>
+          <small>Lo último: ${e.ultima}</small>
+        </div>
+        <div class="radio-sintonizada-botones">${btnPlay}</div>`;
+    }
+  }
+
+  function filaHTML(r) {
+    const e = estado[r.id];
+    const esActiva = sonando === r.id && !pausado;
+    const marcada = sintonizada === r.id ? ' marcada' : '';
+    const nuevo = e.nuevo ? ' nuevo' : '';
+    const play = `<button class="radio-play${esActiva ? ' sonando' : ''}" data-play="${r.id}" type="button" aria-label="Escuchar ${r.nombre}">${esActiva ? PAUSA : PLAY}</button>`;
+    const dial = `<button class="radio-fila-dial" data-sint="${r.id}" type="button">${r.dial}<small>${r.nombre}</small></button>`;
+
+    if (!e.listo && modo !== 'actual' && ux === 'skeleton') {
+      return `<li class="radio-fila${marcada}">${dial}
+        <div class="radio-fila-texto">
+          <div class="skel skel-t"></div>
+          <div class="skel skel-s"></div>
+          <small class="fila-pie ambar" style="margin-top:5px;display:block;">Escuchando stream…</small>
+        </div>${play}</li>`;
+    }
+
+    const viejaCls = (!e.listo && modo !== 'actual' && ux === 'atenuado') ? ' vieja' : '';
+    if (e.estado === 'match') {
+      const tagGusta = e.gusta && (e.listo || modo === 'actual')
+        ? `<span class="radio-etiqueta">${HEART}${e.gusta}</span>` : '';
+      let pieHTML = '';
+      if (!e.listo) {
+        pieHTML = modo === 'actual'
+          ? `<small class="fila-pie">Reconocida hace ${e.haceH} h</small>`
+          : `<small class="fila-pie ambar">Última vez hace ${e.haceH} h · comprobando…</small>`;
+      } else if (e.dur) {
+        const pct = Math.min(100, Math.round(((e.dur - e.queda) / e.dur) * 100));
+        const casiFin = e.queda < 35;
+        const recien = e.dur - e.queda < 40;
+        const badge = recien ? ' · recién empezó' : casiFin ? ' · casi termina' : '';
+        pieHTML = `<div class="fila-progreso-wrap">
+          <span class="fila-progreso${casiFin ? ' termino' : ''}"><i style="width:${pct}%"></i></span>
+          <span class="fila-pie${casiFin ? ' ambar' : ''}">queda ${minSeg(e.queda)}${badge}</span>
+        </div>`;
+      } else {
+        pieHTML = `<small class="fila-pie">Reconocida ahora</small>`;
+      }
+      return `<li class="radio-fila${marcada}${nuevo}${viejaCls}">${dial}
+        <div class="radio-fila-texto">
+          <b>${e.titulo}</b>
+          <div class="radio-fila-meta"><em>${e.artista}</em>${tagGusta}</div>
+          ${pieHTML}
+        </div>${play}</li>`;
+    }
+    return `<li class="radio-fila${marcada}${nuevo}${viejaCls}">${dial}
+      <div class="radio-fila-texto">
+        <b style="color:var(--texto-2);font-weight:550;">Hablan, anuncios o sin canción</b>
+        <div class="radio-fila-meta"><em>Lo último: ${e.ultima}</em></div>
+        <small class="fila-pie">${e.listo ? 'Comprobado ahora' : 'hace ' + e.haceH + ' h'}</small>
+      </div>${play}</li>`;
+  }
+
+  function pintarListas() {
+    const musica = BASE.filter((r) => {
+      const e = estado[r.id];
+      return !e.listo || e.estado === 'match';
+    });
+    const sin = BASE.filter((r) => estado[r.id].listo && estado[r.id].estado !== 'match');
+
+    $('#cnt-musica').textContent = musica.length;
+    $('#lista-musica').innerHTML = musica.map(filaHTML).join('');
+    $('#sub-sin').hidden = !sin.length;
+    $('#cnt-sin').textContent = sin.length;
+    $('#lista-sin').innerHTML = sin.map(filaHTML).join('');
+
+    const tuyas = BASE.filter((r) => r.id !== sintonizada && estado[r.id].listo && estado[r.id].gusta);
+    $('#tambien').innerHTML = tuyas.length
+      ? '<span>También de lo tuyo:</span>' + tuyas.map((r) => `<button data-sint="${r.id}" type="button"><i></i><b>${r.dial}</b>${r.nombre}</button>`).join('')
+      : '';
+  }
+
+  function pintarMiniPlayer() {
+    const box = $('#mini-player');
+    if (!sonando) { box.hidden = true; return; }
+    const r = BASE.find((x) => x.id === sonando);
+    const e = estado[r.id];
+    box.hidden = false;
+    $('#mp-dial').textContent = `${r.dial} ${r.nombre}`;
+    $('#mp-cancion').textContent = (e.listo && e.estado === 'match') ? `${e.titulo} · ${e.artista}` : (pausado ? 'En pausa' : 'En vivo (stream directo)');
+    $('#mp-pausa').innerHTML = pausado ? PLAY : PAUSA;
+  }
+
+  function pintar(moverDial) {
+    pintarEstado();
+    pintarDial(moverDial);
+    pintarSintonizada();
+    pintarListas();
+    pintarMiniPlayer();
+  }
+
+  // Avance real de las barras cada segundo
+  setInterval(() => {
+    let cambio = false;
+    for (const r of BASE) {
+      const e = estado[r.id];
+      if (e && e.listo && e.estado === 'match' && e.queda > 0) {
+        e.queda = Math.max(0, e.queda - 1);
+        cambio = true;
+      }
+    }
+    if (cambio) { pintarSintonizada(); pintarListas(); }
+  }, 1000);
+
+  // Eventos
+  document.addEventListener('click', (ev) => {
+    const m = ev.target.closest('[data-modo]');
+    if (m) {
+      modo = m.dataset.modo;
+      document.querySelectorAll('[data-modo]').forEach((b) => b.classList.toggle('on', b === m));
+      iniciarSimulacion();
+      return;
+    }
+    const u = ev.target.closest('[data-ux]');
+    if (u) {
+      ux = u.dataset.ux;
+      document.querySelectorAll('[data-ux]').forEach((b) => b.classList.toggle('on', b === u));
+      if (escaneando) pintar(false);
+      else iniciarSimulacion();
+      return;
+    }
+    const s = ev.target.closest('[data-sint]');
+    if (s) {
+      sintonizada = s.dataset.sint;
+      pintar(true);
+      return;
+    }
+    const p = ev.target.closest('[data-play]');
+    if (p) {
+      const id = p.dataset.play;
+      if (sonando === id) pausado = !pausado;
+      else { sonando = id; pausado = false; }
+      pintar(false);
+      return;
+    }
+  });
+
+  $('#btn-refrescar').addEventListener('click', iniciarSimulacion);
+  $('#btn-prev').addEventListener('click', () => {
+    const i = BASE.findIndex((r) => r.id === sintonizada);
+    sintonizada = BASE[(i - 1 + BASE.length) % BASE.length].id;
+    pintar(true);
+  });
+  $('#btn-next').addEventListener('click', () => {
+    const i = BASE.findIndex((r) => r.id === sintonizada);
+    sintonizada = BASE[(i + 1) % BASE.length].id;
+    pintar(true);
+  });
+  $('#mp-pausa').addEventListener('click', () => { pausado = !pausado; pintar(false); });
+  $('#mp-cerrar').addEventListener('click', () => { sonando = null; pausado = false; pintar(false); });
+
+  iniciarSimulacion();
+})();
+</script>
+</body>
+</html>
