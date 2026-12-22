@@ -1470,6 +1470,126 @@ body[data-vista="luz"] #compositor, body[data-vista="pc"] #compositor, body[data
 .inv-accion { margin: 4px 0; }
 .inv-acciones-pie { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
 
+/* Sub-pestañas Investigador + Cazador de ofertas */
+.inv-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: var(--superficie);
+  border: 1px solid var(--borde-suave);
+}
+.inv-seg button {
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: background .18s, color .18s;
+}
+.inv-seg button.on {
+  background: var(--superficie-2);
+  color: var(--texto);
+  box-shadow: inset 0 0 0 1px var(--borde);
+}
+
+.caz-hero {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--r-l);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin-bottom: 12px;
+}
+.caz-hero-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.caz-hero-txt { min-width: 0; flex: 1; }
+.caz-eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: var(--verde); margin-bottom: 3px; }
+.caz-eyebrow.running { color: var(--ambar); }
+.caz-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.caz-eyebrow.running .caz-dot { animation: agente-pulso 1.1s infinite; }
+.caz-hero-title { margin: 0; font-size: 16.5px; font-weight: 700; line-height: 1.25; }
+.caz-hero-sub { margin: 4px 0 0; font-size: 12px; color: var(--muted); line-height: 1.35; }
+.caz-icon-btn { width: 34px; height: 34px; flex: none; border-radius: 10px; border: 1px solid var(--borde); background: var(--superficie-2); color: var(--texto-2); font-size: 15px; display: grid; place-items: center; }
+.caz-criteria { display: flex; flex-wrap: wrap; gap: 5px; }
+.caz-chip { font-size: 11px; color: var(--texto-2); background: var(--superficie-2); border: 1px solid var(--borde-suave); padding: 3px 7px; border-radius: 7px; }
+.caz-chip.hi { color: var(--acento-texto); background: var(--acento-suave); border-color: rgba(91, 140, 255, .28); }
+.caz-hero-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.caz-btn-primary { padding: 10px 13px; border-radius: 11px; background: var(--acento); color: var(--sobre-acento); font-size: 13px; font-weight: 700; text-align: center; }
+.caz-btn-primary:disabled { opacity: .6; }
+.caz-btn-sec { padding: 10px 12px; border-radius: 11px; background: var(--superficie-2); border: 1px solid var(--borde); color: var(--texto-2); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+
+.caz-live { background: var(--fondo); border: 1px solid var(--borde); border-radius: 12px; padding: 10px 11px; display: flex; flex-direction: column; gap: 7px; }
+.caz-live-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--acento-claro); font-weight: 600; }
+.caz-bar { height: 5px; border-radius: 999px; background: var(--superficie-2); overflow: hidden; }
+.caz-bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--acento), var(--verde)); transition: width .35s var(--curva); }
+.caz-log { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 11px; color: var(--muted); word-break: break-word; }
+
+.caz-filters-wrap { width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.caz-pills { display: flex; gap: 6px; width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; margin-bottom: 4px; }
+.caz-pills::-webkit-scrollbar { display: none; }
+.caz-pill { flex: 0 0 auto; white-space: nowrap; padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--muted); background: var(--superficie); border: 1px solid var(--borde-suave); }
+.caz-pill.on { background: var(--acento-suave); color: var(--acento-claro); border-color: rgba(91, 140, 255, .4); }
+.caz-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--tenue); }
+.caz-sort { color: var(--texto-2); font-size: 11.5px; font-weight: 600; }
+
+.caz-lista { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.caz-deal { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-l); overflow: hidden; display: flex; flex-direction: column; }
+.caz-media { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #111319; border-bottom: 1px solid var(--borde-suave); overflow: hidden; }
+.caz-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.caz-media-top, .caz-media-bot { position: absolute; left: 9px; right: 9px; display: flex; align-items: center; justify-content: space-between; gap: 6px; pointer-events: none; }
+.caz-media-top { top: 9px; }
+.caz-media-bot { bottom: 8px; }
+.caz-store-badge { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px; backdrop-filter: blur(8px); }
+.caz-store-badge.amazon { background: rgba(46, 30, 10, .9); color: #ffb84d; border: 1px solid rgba(255, 168, 52, .45); }
+.caz-store-badge.bestbuy { background: rgba(14, 30, 62, .92); color: #ffe054; border: 1px solid rgba(77, 136, 255, .55); }
+.caz-store-badge.microcenter { background: rgba(12, 39, 44, .92); color: #5ce1e6; border: 1px solid rgba(92, 225, 230, .45); }
+.caz-store-badge.bh { background: rgba(42, 20, 26, .9); color: #f39aaa; border: 1px solid rgba(232, 120, 138, .45); }
+.caz-store-badge.otra { background: rgba(23, 25, 30, .9); color: var(--texto-2); border: 1px solid var(--borde); }
+.caz-score { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; padding: 4px 8px; border-radius: 999px; backdrop-filter: blur(8px); }
+.caz-score.ganga { background: rgba(16, 40, 31, .88); color: var(--verde); border: 1px solid rgba(95, 208, 160, .4); }
+.caz-score.buena { background: rgba(18, 29, 54, .88); color: var(--acento-claro); border: 1px solid rgba(91, 140, 255, .45); }
+.caz-score.ok { background: rgba(45, 34, 15, .88); color: var(--ambar); border: 1px solid rgba(224, 178, 106, .4); }
+.caz-time-chip { font-size: 10.5px; font-weight: 600; color: var(--texto-2); background: rgba(14, 15, 18, .75); border: 1px solid rgba(255, 255, 255, .1); padding: 3px 7px; border-radius: 7px; max-width: 68%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.caz-body { padding: 13px; display: flex; flex-direction: column; gap: 9px; }
+.caz-deal-title { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.3; }
+.caz-price-row { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; }
+.caz-price-now { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.caz-price-old { font-size: 13px; color: var(--tenue); text-decoration: line-through; font-variant-numeric: tabular-nums; }
+.caz-price-off { font-size: 11.5px; font-weight: 700; color: var(--verde); background: rgba(95, 208, 160, .15); padding: 2px 6px; border-radius: 6px; }
+.caz-price-hist { font-size: 11px; color: var(--muted); margin-left: auto; }
+.caz-specs { display: flex; flex-wrap: wrap; gap: 5px; }
+.caz-spec { font-size: 11px; color: var(--texto-2); background: var(--fondo); border: 1px solid var(--borde-suave); padding: 3px 7px; border-radius: 7px; }
+.caz-spec-tienda { font-weight: 700; }
+.caz-spec-tienda.amazon { color: #ffb84d; border-color: rgba(255, 168, 52, .3); background: rgba(255, 168, 52, .08); }
+.caz-spec-tienda.bestbuy { color: #ffe054; border-color: rgba(77, 136, 255, .35); background: rgba(77, 136, 255, .1); }
+.caz-spec-tienda.microcenter { color: #5ce1e6; border-color: rgba(92, 225, 230, .3); background: rgba(92, 225, 230, .08); }
+.caz-verdict { background: var(--fondo); border-left: 2.5px solid var(--acento); border-radius: 0 9px 9px 0; padding: 8px 10px; font-size: 12.5px; line-height: 1.45; color: var(--texto-2); }
+.caz-verdict b { color: var(--acento-claro); }
+.caz-details { background: var(--superficie-2); border-radius: 10px; padding: 10px 11px; font-size: 12px; color: var(--texto-2); display: flex; flex-direction: column; gap: 6px; }
+.caz-details ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; }
+.caz-pros-h { color: var(--verde); }
+.caz-contras-h { color: var(--ambar); }
+.caz-foot { display: flex; align-items: center; gap: 6px; padding-top: 2px; }
+.caz-btn-go { flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; padding: 9px 10px; border-radius: 10px; background: var(--acento-suave); color: var(--acento-claro); border: 1px solid rgba(91, 140, 255, .32); font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.caz-btn-mini { flex: none; padding: 9px 10px; border-radius: 10px; background: var(--superficie-2); border: 1px solid var(--borde); color: var(--texto-2); font-size: 12px; font-weight: 600; }
+.caz-btn-mini.saved { background: rgba(224, 178, 106, .15); border-color: rgba(224, 178, 106, .4); color: var(--ambar); }
+.caz-btn-mini.danger:hover { border-color: rgba(232, 120, 138, .45); color: var(--rojo); }
+.caz-vacio { text-align: center; padding: 26px 14px; color: var(--muted); font-size: 13px; background: var(--superficie); border: 1px dashed var(--borde); border-radius: var(--r-l); }
+
+.caz-modal-bg { position: fixed; inset: 0; z-index: 60; background: rgba(4, 4, 6, .7); display: flex; align-items: flex-end; justify-content: center; }
+.caz-modal { width: 100%; max-width: 540px; background: var(--hoja); border-top: 1px solid var(--borde); border-radius: 20px 20px 0 0; padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 11px; }
+.caz-modal-head { display: flex; align-items: center; justify-content: space-between; }
+.caz-modal-head h3 { margin: 0; font-size: 16px; }
+.caz-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.caz-field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.caz-field input, .caz-field select, .caz-field textarea { width: 100%; background: var(--superficie); border: 1px solid var(--borde); border-radius: 10px; padding: 9px 11px; font-size: 13.5px; color: var(--texto); }
+.caz-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
 /* ---------------------------------------------------------------- mini Doof */
 /* El ámbar es lo que lo separa del Doof grande, y solo se usa en lo que importa: su ojo, la pestaña elegida, encender y enviar. */
 body[data-vista="mini"] #compositor { display: none; }

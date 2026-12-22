@@ -56,7 +56,7 @@
   };
 
   const NOMBRE = 'Javier';
-  const VERSION = '2026.12.22-4eac5f9a10';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
+  const VERSION = '2026.12.22-b0f24c9d71';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
   const MAX_MENSAJES = 200;
   const MAX_BYTES = 25 * 1024 * 1024;
   const ES_REMOTO = location.hostname.endsWith('.github.io');
@@ -1511,8 +1511,16 @@
   // ---------------------------------------------------------------- investigador
   // El investigador.py corre como proceso aparte y escribe en investigador/investigador.db; el HUD lo lee en modo solo lectura y lo sirve aquí.
   // La entrevista ocurre en el chat con Doof (responder_borrador -> investigar_producto): esta sección muestra el pulso del proceso, el estado y el PDF.
+  // También incluye la pestaña «Cazador de ofertas», conectada a Antigravity (agy) headless.
   const REFRESCO_INVESTIGADOR_MS = 20000;
-  const Inv = { datos: null, falla: null, leida: null, abierto: null, detalle: null, detalleFalla: null };
+  const REFRESCO_CAZADOR_ACTIVO_MS = 3500;
+  const Inv = {
+    tab: 'cazador',           // 'cazador' | 'investigaciones'
+    datos: null, falla: null, leida: null, abierto: null, detalle: null, detalleFalla: null,
+    caz: null, cazFalla: null, cazId: null,
+    cazFiltro: 'todas', cazOrden: 'score', cazDetalle: null,
+    cazModal: null,           // null | 'editar' | 'nueva'
+  };
   const ESTADOS_INV = {
     pendiente: ['En cola', 'alerta'],
     buscando: ['Buscando', 'alerta'],
@@ -1521,6 +1529,37 @@
     error: ['Con error', 'mal'],
     cancelada: ['Cancelada', ''],
   };
+
+  function tiendaClaseCaz(tienda) {
+    const t = String(tienda || '').toLowerCase();
+    if (t.includes('amazon')) return 'amazon';
+    if (t.includes('best buy') || t.includes('bestbuy')) return 'bestbuy';
+    if (t.includes('micro center') || t.includes('microcenter')) return 'microcenter';
+    if (t.includes('b&h') || t.includes('bh')) return 'bh';
+    return 'otra';
+  }
+
+  function laptopFallbackSvg(titulo, tienda) {
+    const t = String(titulo || 'Laptop').slice(0, 34);
+    const cls = tiendaClaseCaz(tienda);
+    const pal = cls === 'amazon' ? ['#ffb84d', '#1e293b'] : cls === 'bestbuy' ? ['#5b8cff', '#1e3a8a'] : cls === 'microcenter' ? ['#5ce1e6', '#164e63'] : ['#5fd0a0', '#1e293b'];
+    const escSvg = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">`
+      + `<defs><radialGradient id="g" cx="50%" cy="35%" r="65%"><stop offset="0%" stop-color="${pal[0]}" stop-opacity="0.22"/><stop offset="70%" stop-color="#141720"/><stop offset="100%" stop-color="#0d0f15"/></radialGradient>`
+      + `<linearGradient id="s" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${pal[0]}"/><stop offset="100%" stop-color="${pal[1]}"/></linearGradient></defs>`
+      + `<rect width="640" height="360" fill="url(#g)"/><ellipse cx="320" cy="300" rx="220" ry="20" fill="#000" opacity="0.5"/>`
+      + `<rect x="150" y="54" width="340" height="204" rx="14" fill="#101217" stroke="#3b4252" stroke-width="3"/>`
+      + `<rect x="162" y="66" width="316" height="180" rx="6" fill="url(#s)" opacity="0.88"/>`
+      + `<rect x="176" y="80" width="88" height="152" rx="4" fill="#0b0e16" opacity="0.62"/>`
+      + `<rect x="272" y="80" width="192" height="152" rx="4" fill="#0b0e16" opacity="0.72"/>`
+      + `<rect x="286" y="96" width="96" height="6" rx="3" fill="#5fd0a0" opacity="0.85"/>`
+      + `<rect x="286" y="114" width="144" height="5" rx="2.5" fill="#ecedf0" opacity="0.45"/>`
+      + `<rect x="298" y="128" width="116" height="5" rx="2.5" fill="#93b4ff" opacity="0.6"/>`
+      + `<path d="M112 262 L528 262 L554 292 Q556 298 546 298 L94 298 Q84 298 86 292 Z" fill="#2c313c" stroke="#3b404e" stroke-width="1.5"/>`
+      + `<path d="M150 268 L490 268 L504 284 L136 284 Z" fill="#0f1117" opacity="0.75"/>`
+      + `<text x="320" y="332" text-anchor="middle" fill="#9da2ad" font-family="system-ui,sans-serif" font-size="13" font-weight="600">${escSvg(t)}</text></svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
 
   function estadoInvInfo(inv) {
     return ESTADOS_INV[inv.estado] || [inv.etiqueta || inv.estado || '—', inv.activa ? 'alerta' : ''];
@@ -1548,7 +1587,20 @@
     if (entrada) setTimeout(() => entrada.focus(), 60);
   }
 
+  async function cargarCazador() {
+    try {
+      const q = Inv.cazId ? '?caza_id=' + encodeURIComponent(Inv.cazId) : '';
+      Inv.caz = await api('/investigador/ofertas' + q);
+      Inv.cazFalla = null;
+      if (Inv.caz?.caza_activa?.id) Inv.cazId = Inv.caz.caza_activa.id;
+    } catch (e) {
+      if (e.status === 401) return;
+      Inv.cazFalla = e;
+    }
+  }
+
   async function cargarInvestigador() {
+    const pCaz = cargarCazador();
     try {
       Inv.datos = await api('/investigador');
       Inv.falla = null;
@@ -1567,7 +1619,68 @@
       Inv.datos = null;
       Inv.falla = e;
     }
+    await pCaz;
     if (S.vista === 'investigador') pintarInvestigador();
+  }
+
+  async function dispararCazaAhora() {
+    const cazaId = Inv.caz?.caza_activa?.id;
+    try {
+      const resp = await api('/investigador/ofertas/cazar', {
+        method: 'POST',
+        body: JSON.stringify(cazaId ? { caza_id: cazaId } : {}),
+      });
+      if (resp.caza && Inv.caz) Inv.caz.caza_activa = resp.caza;
+      avisar('Antigravity salió a cazar ofertas. Te aviso si cae una ganga.');
+      if (S.vista === 'investigador') {
+        pintarInvestigador();
+        refrescarSeccion();
+      }
+    } catch (e) {
+      avisar(e.message || 'No pude iniciar la caza.');
+    }
+  }
+
+  async function ejecutarAccionOferta(oferta, accion) {
+    try {
+      const resp = await api('/investigador/ofertas/' + encodeURIComponent(oferta.id) + '/accion', {
+        method: 'POST',
+        body: JSON.stringify({ accion }),
+      });
+      if (resp.oferta && Inv.caz?.ofertas) {
+        const idx = Inv.caz.ofertas.findIndex((o) => o.id === oferta.id);
+        if (idx !== -1) {
+          if (accion === 'descartar') Inv.caz.ofertas.splice(idx, 1);
+          else Inv.caz.ofertas[idx] = resp.oferta;
+        }
+      }
+      if (accion === 'guardar') avisar('Guardada en favoritos ★');
+      else if (accion === 'desguardar') avisar('Quitada de favoritos');
+      else if (accion === 'descartar') avisar('Oferta descartada (no volverá a avisarte)');
+      if (S.vista === 'investigador') pintarInvestigador();
+    } catch (e) {
+      avisar(e.message || 'No pude actualizar la oferta.');
+    }
+  }
+
+  async function guardarModalCaza(modo, campos) {
+    try {
+      let resp;
+      if (modo === 'nueva') {
+        resp = await api('/investigador/ofertas/cazas', { method: 'POST', body: JSON.stringify(campos) });
+        if (resp.caza?.id) Inv.cazId = resp.caza.id;
+        avisar('Nueva caza creada ✓');
+      } else {
+        const id = Inv.caz?.caza_activa?.id;
+        resp = await api('/investigador/ofertas/cazas/' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify(campos) });
+        avisar('Criterios guardados ✓');
+      }
+      Inv.cazModal = null;
+      await cargarCazador();
+      if (S.vista === 'investigador') pintarInvestigador();
+    } catch (e) {
+      avisar(e.message || 'No pude guardar la caza.');
+    }
   }
 
   function tarjetaInvestigacion(inv) {
@@ -1703,12 +1816,360 @@
     if (fechas.length) caja.appendChild(elemento('p', 'casa-nota', fechas.join(' · ')));
   }
 
+  function pintarTarjetaOferta(d) {
+    const score = Number(d.score || 0);
+    const clsScore = score >= 9.0 ? 'ganga' : score >= 8.5 ? 'buena' : 'ok';
+    const txtScore = score >= 9.0 ? `${score.toFixed(1)} · GANGA` : score >= 8.5 ? `${score.toFixed(1)} · BUENA` : `${score.toFixed(1)} · OK`;
+    const clsTienda = tiendaClaseCaz(d.tienda);
+    const expanded = Inv.cazDetalle === d.id;
+
+    const art = elemento('article', 'caz-deal');
+
+    // Foto de la laptop + badges superpuestos
+    const media = elemento('div', 'caz-media');
+    const img = document.createElement('img');
+    img.alt = d.titulo || 'Oferta';
+    img.loading = 'lazy';
+    const fallback = laptopFallbackSvg(d.titulo, d.tienda);
+    img.addEventListener('error', () => { if (img.src !== fallback) img.src = fallback; });
+    if (d.tiene_imagen) ponerImagen(img, '/api/investigador/ofertas/' + encodeURIComponent(d.id) + '/imagen');
+    else img.src = fallback;
+
+    const mTop = elemento('div', 'caz-media-top');
+    mTop.append(
+      elemento('span', 'caz-store-badge ' + clsTienda, d.tienda_label || d.tienda || 'Tienda USA'),
+      elemento('span', 'caz-score ' + clsScore, txtScore),
+    );
+    const mBot = elemento('div', 'caz-media-bot');
+    mBot.append(
+      elemento('span', 'caz-time-chip', '📍 ' + (d.ubicacion || 'Envío USA')),
+      elemento('span', 'caz-time-chip', d.actualizada_en ? fechaCorta(d.actualizada_en) : ''),
+    );
+    media.append(img, mTop, mBot);
+    art.append(media);
+
+    // Cuerpo
+    const body = elemento('div', 'caz-body');
+    body.append(elemento('h3', 'caz-deal-title', d.titulo || 'Sin título'));
+
+    const pRow = elemento('div', 'caz-price-row');
+    pRow.append(elemento('span', 'caz-price-now', '$' + Math.round(Number(d.precio || 0))));
+    if (d.precio_antes && Number(d.precio_antes) > Number(d.precio)) {
+      const pct = Math.round((1 - Number(d.precio) / Number(d.precio_antes)) * 100);
+      pRow.append(
+        elemento('span', 'caz-price-old', '$' + Math.round(Number(d.precio_antes))),
+        elemento('span', 'caz-price-off', `-${pct}%`),
+      );
+    }
+    if (d.hist) pRow.append(elemento('span', 'caz-price-hist', d.hist));
+    body.append(pRow);
+
+    const specs = elemento('div', 'caz-specs');
+    specs.append(elemento('span', 'caz-spec caz-spec-tienda ' + clsTienda, d.tienda || 'Tienda USA'));
+    for (const s of (d.specs || [])) specs.append(elemento('span', 'caz-spec', s));
+    body.append(specs);
+
+    if (d.veredicto) {
+      const verd = elemento('div', 'caz-verdict');
+      verd.append(elemento('b', '', 'Antigravity: '), document.createTextNode(d.veredicto));
+      body.append(verd);
+    }
+
+    if (expanded && ((d.pros && d.pros.length) || (d.contras && d.contras.length))) {
+      const det = elemento('div', 'caz-details');
+      if (d.pros?.length) {
+        det.append(elemento('strong', 'caz-pros-h', 'Lo bueno:'));
+        const ul = elemento('ul', '');
+        for (const p of d.pros) ul.append(elemento('li', '', p));
+        det.append(ul);
+      }
+      if (d.contras?.length) {
+        det.append(elemento('strong', 'caz-contras-h', 'A tener en cuenta:'));
+        const ul = elemento('ul', '');
+        for (const c of d.contras) ul.append(elemento('li', '', c));
+        det.append(ul);
+      }
+      body.append(det);
+    }
+
+    const foot = elemento('div', 'caz-foot');
+    if (d.url && /^https?:\/\//i.test(d.url)) {
+      const a = document.createElement('a');
+      a.className = 'caz-btn-go';
+      a.href = d.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = `Ver en ${d.tienda || 'tienda'} ↗`;
+      foot.append(a);
+    }
+    if ((d.pros && d.pros.length) || (d.contras && d.contras.length)) {
+      const bDet = elemento('button', 'caz-btn-mini', expanded ? 'Ocultar' : 'Detalles');
+      bDet.type = 'button';
+      bDet.addEventListener('click', () => {
+        Inv.cazDetalle = expanded ? null : d.id;
+        pintarInvestigador();
+      });
+      foot.append(bDet);
+    }
+    const bSave = elemento('button', 'caz-btn-mini' + (d.guardada ? ' saved' : ''), d.guardada ? '★' : '☆');
+    bSave.type = 'button';
+    bSave.title = d.guardada ? 'Quitar de favoritos' : 'Guardar';
+    bSave.addEventListener('click', () => ejecutarAccionOferta(d, d.guardada ? 'desguardar' : 'guardar'));
+
+    const bDrop = elemento('button', 'caz-btn-mini danger', '✕');
+    bDrop.type = 'button';
+    bDrop.title = 'Descartar';
+    bDrop.addEventListener('click', () => ejecutarAccionOferta(d, 'descartar'));
+
+    foot.append(bSave, bDrop);
+    body.append(foot);
+    art.append(body);
+    return art;
+  }
+
+  function pintarModalCaza(caja, caza) {
+    const esNueva = Inv.cazModal === 'nueva';
+    const bg = elemento('div', 'caz-modal-bg');
+    const sheet = elemento('div', 'caz-modal');
+    const head = elemento('div', 'caz-modal-head');
+    head.append(elemento('h3', '', esNueva ? 'Nueva caza de ofertas' : 'Ajustar cazador'));
+    const bCerrar = elemento('button', 'caz-btn-mini', '✕');
+    bCerrar.type = 'button';
+    bCerrar.addEventListener('click', () => { Inv.cazModal = null; pintarInvestigador(); });
+    head.append(bCerrar);
+    sheet.append(head);
+
+    const campo = (lbl, el) => {
+      const wrap = elemento('div', 'caz-field');
+      wrap.append(elemento('label', '', lbl), el);
+      return wrap;
+    };
+
+    const inNom = document.createElement('input');
+    inNom.type = 'text';
+    inNom.placeholder = 'Ej: Laptop programación, Monitor 27" IPS…';
+    inNom.value = esNueva ? '' : (caza?.nombre || '');
+
+    const inMin = document.createElement('input');
+    inMin.type = 'number';
+    inMin.value = esNueva ? 300 : Math.round(Number(caza?.precio_min ?? 500));
+
+    const inMax = document.createElement('input');
+    inMax.type = 'number';
+    inMax.value = esNueva ? 800 : Math.round(Number(caza?.precio_max ?? 800));
+
+    const inPerfil = document.createElement('textarea');
+    inPerfil.rows = 2;
+    inPerfil.placeholder = 'Requisitos mínimos (RAM, SSD, CPU, etc.)';
+    inPerfil.value = esNueva ? '' : (caza?.perfil || '');
+
+    const inFreq = document.createElement('select');
+    for (const [v, t] of [['6', 'Cada 6 horas'], ['8', 'Cada 8 horas'], ['12', 'Cada 12 horas'], ['0', 'Solo manual']]) {
+      const op = document.createElement('option');
+      op.value = v; op.textContent = t;
+      if (String(Math.round(Number(esNueva ? 8 : (caza?.frecuencia_horas ?? 8)))) === v) op.selected = true;
+      inFreq.append(op);
+    }
+
+    const inAlerta = document.createElement('select');
+    for (const [v, t] of [['9', 'Score ≥ 9.0 (Gangas)'], ['8.5', 'Score ≥ 8.5 (Buenas)'], ['0', 'Cualquier oferta nueva']]) {
+      const op = document.createElement('option');
+      op.value = v; op.textContent = t;
+      if (String(Number(esNueva ? 9 : (caza?.score_alerta ?? 9))) === v) op.selected = true;
+      inAlerta.append(op);
+    }
+
+    const row1 = elemento('div', 'caz-field-row');
+    row1.append(campo('Mínimo (USD)', inMin), campo('Máximo (USD)', inMax));
+    const row2 = elemento('div', 'caz-field-row');
+    row2.append(campo('Frecuencia automática', inFreq), campo('Alertar en Telegram', inAlerta));
+
+    const bGuardar = elemento('button', 'caz-btn-primary', esNueva ? 'Crear caza' : 'Guardar criterios');
+    bGuardar.type = 'button';
+    bGuardar.addEventListener('click', () => {
+      guardarModalCaza(Inv.cazModal, {
+        nombre: inNom.value.trim(),
+        precio_min: Number(inMin.value || 0),
+        precio_max: Number(inMax.value || 0),
+        perfil: inPerfil.value.trim(),
+        frecuencia_horas: Number(inFreq.value || 0),
+        score_alerta: Number(inAlerta.value || 0),
+      });
+    });
+
+    sheet.append(campo('Qué cazar', inNom), row1, campo('Requisitos / perfil', inPerfil), row2, bGuardar);
+    bg.append(sheet);
+    bg.addEventListener('click', (e) => { if (e.target === bg) { Inv.cazModal = null; pintarInvestigador(); } });
+    caja.append(bg);
+  }
+
+  function pintarCazador(caja) {
+    if (!Inv.caz && Inv.cazFalla) {
+      caja.appendChild(encabezadoCasa('mal', 'No llego al cazador de ofertas', textoDeFalla(Inv.cazFalla)));
+      return;
+    }
+    if (!Inv.caz) {
+      caja.appendChild(encabezadoCasa('', 'Cargando cazador de ofertas…'));
+      return;
+    }
+
+    const caza = Inv.caz.caza_activa;
+    const cazas = Inv.caz.cazas || [];
+    const ofertas = Inv.caz.ofertas || [];
+    const cazando = caza?.estado === 'cazando';
+
+    // Selector si hay más de una caza
+    if (cazas.length > 1) {
+      const selBar = elemento('div', 'caz-pills');
+      for (const c of cazas) {
+        const b = elemento('button', 'caz-pill' + (c.id === caza?.id ? ' on' : ''), c.nombre);
+        b.type = 'button';
+        b.addEventListener('click', async () => {
+          Inv.cazId = c.id;
+          await cargarCazador();
+          pintarInvestigador();
+        });
+        selBar.append(b);
+      }
+      caja.append(selBar);
+    }
+
+    // Tarjeta hero de la caza activa
+    const hero = elemento('section', 'caz-hero');
+    const hHead = elemento('div', 'caz-hero-head');
+    const hTxt = elemento('div', 'caz-hero-txt');
+    const freqTxt = !caza?.frecuencia_horas ? 'Solo manual' : `Auto cada ${Math.round(caza.frecuencia_horas)} h`;
+    const ey = elemento('div', 'caz-eyebrow' + (cazando ? ' running' : ''));
+    ey.append(elemento('i', 'caz-dot'), elemento('span', '', cazando ? 'Antigravity cazando en vivo…' : `Antigravity activo · ${freqTxt}`));
+    hTxt.append(
+      ey,
+      elemento('h3', 'caz-hero-title', `${caza?.nombre || 'Cazador'} · $${Math.round(caza?.precio_min || 0)}–$${Math.round(caza?.precio_max || 0)}`),
+    );
+    const subPartes = [];
+    if (caza?.ultima_corrida) subPartes.push('Última corrida: ' + fechaCorta(caza.ultima_corrida));
+    else subPartes.push('Sin corridas todavía');
+    if (caza?.score_alerta > 0) subPartes.push(`Avisa si score ≥ ${Number(caza.score_alerta).toFixed(1)}`);
+    hTxt.append(elemento('p', 'caz-hero-sub', subPartes.join(' · ')));
+
+    const bConf = elemento('button', 'caz-icon-btn', '⚙');
+    bConf.type = 'button';
+    bConf.title = 'Ajustar búsqueda';
+    bConf.addEventListener('click', () => { Inv.cazModal = 'editar'; pintarInvestigador(); });
+    hHead.append(hTxt, bConf);
+    hero.append(hHead);
+
+    const chips = elemento('div', 'caz-criteria');
+    chips.append(elemento('span', 'caz-chip hi', `$${Math.round(caza?.precio_min || 0)}–$${Math.round(caza?.precio_max || 0)} USD`));
+    for (const t of (caza?.tiendas || [])) chips.append(elemento('span', 'caz-chip', t));
+    hero.append(chips);
+
+    const actions = elemento('div', 'caz-hero-actions');
+    const bCazar = elemento('button', 'caz-btn-primary', cazando ? 'Cazando con Antigravity…' : 'Cazar ahora con Antigravity');
+    bCazar.type = 'button';
+    bCazar.disabled = cazando || !Inv.caz.agy_disponible;
+    bCazar.addEventListener('click', dispararCazaAhora);
+    const bNueva = elemento('button', 'caz-btn-sec', '+ Otra caza');
+    bNueva.type = 'button';
+    bNueva.addEventListener('click', () => { Inv.cazModal = 'nueva'; pintarInvestigador(); });
+    actions.append(bCazar, bNueva);
+    hero.append(actions);
+
+    if (!Inv.caz.agy_disponible) {
+      hero.append(elemento('p', 'casa-nota usdt-error', 'No se encontró la CLI de Antigravity (agy) en la PC.'));
+    }
+    if (caza?.estado === 'error' && caza.ultimo_error) {
+      hero.append(elemento('p', 'casa-nota usdt-error', 'Último error: ' + caza.ultimo_error));
+    }
+
+    if (cazando) {
+      const live = elemento('div', 'caz-live');
+      const lTop = elemento('div', 'caz-live-top');
+      lTop.append(elemento('span', '', caza.progreso_paso || 'Buscando ofertas…'), elemento('span', '', (caza.progreso_pct || 10) + '%'));
+      const bar = elemento('div', 'caz-bar');
+      const fill = elemento('i', '');
+      fill.style.width = (caza.progreso_pct || 10) + '%';
+      bar.append(fill);
+      live.append(lTop, bar);
+      if (caza.progreso_log) live.append(elemento('div', 'caz-log', caza.progreso_log));
+      hero.append(live);
+    }
+    caja.append(hero);
+
+    // Filtros por tienda / gangas / guardadas
+    const fWrap = elemento('div', 'caz-filters-wrap');
+    const pills = elemento('div', 'caz-pills');
+    const opcionesFiltro = [
+      ['todas', 'Todas'],
+      ['ganga', '🔥 Gangas'],
+      ['Amazon USA', 'Amazon'],
+      ['Best Buy', 'Best Buy'],
+      ['Micro Center', 'Micro Center'],
+      ['guardadas', '★ Guardadas'],
+    ];
+    for (const [val, lbl] of opcionesFiltro) {
+      const p = elemento('button', 'caz-pill' + (Inv.cazFiltro === val ? ' on' : ''), lbl);
+      p.type = 'button';
+      p.addEventListener('click', () => { Inv.cazFiltro = val; pintarInvestigador(); });
+      pills.append(p);
+    }
+
+    const visibles = ofertas.filter((d) => {
+      if (Inv.cazFiltro === 'ganga') return Number(d.score || 0) >= 9.0;
+      if (Inv.cazFiltro === 'guardadas') return !!d.guardada;
+      if (Inv.cazFiltro !== 'todas') return d.tienda === Inv.cazFiltro;
+      return true;
+    }).sort((a, b) => Inv.cazOrden === 'precio' ? Number(a.precio) - Number(b.precio) : Number(b.score) - Number(a.score));
+
+    const meta = elemento('div', 'caz-meta');
+    const descTot = Number(caza?.descartadas_total || 0) + Number(Inv.caz.descartadas_usuario || 0);
+    meta.append(elemento('span', '', `${visibles.length} oferta${visibles.length === 1 ? '' : 's'}${descTot ? ` (${descTot} descartadas)` : ''}`));
+    const bSort = elemento('button', 'caz-sort', 'Orden: ' + (Inv.cazOrden === 'score' ? 'Mejor valor ▾' : 'Menor precio ▾'));
+    bSort.type = 'button';
+    bSort.addEventListener('click', () => {
+      Inv.cazOrden = Inv.cazOrden === 'score' ? 'precio' : 'score';
+      pintarInvestigador();
+    });
+    meta.append(bSort);
+    fWrap.append(pills, meta);
+    caja.append(fWrap);
+
+    if (visibles.length) {
+      const lista = elemento('div', 'caz-lista');
+      for (const d of visibles) lista.append(pintarTarjetaOferta(d));
+      caja.append(lista);
+    } else {
+      const msg = ofertas.length
+        ? 'No hay ofertas en este filtro. Prueba con «Todas».'
+        : 'Todavía no hay ofertas cazadas. Toca «Cazar ahora con Antigravity» para lanzar la primera búsqueda.';
+      caja.append(elemento('div', 'caz-vacio', msg));
+    }
+
+    if (Inv.cazModal) pintarModalCaza(caja, caza);
+  }
+
   function pintarInvestigador() {
     const caja = $('#investigador-contenido');
     caja.replaceChildren();
 
     if (Inv.abierto) {
       pintarDetalleInvestigacion(caja);
+      return;
+    }
+
+    // Sub-pestañas: Investigaciones | Cazador de ofertas
+    const seg = elemento('div', 'inv-seg');
+    const nInv = Inv.datos?.investigaciones?.length || 0;
+    const bInv = elemento('button', Inv.tab === 'investigaciones' ? 'on' : '', nInv ? `Investigaciones (${nInv})` : 'Investigaciones');
+    bInv.type = 'button';
+    bInv.addEventListener('click', () => { Inv.tab = 'investigaciones'; pintarInvestigador(); });
+    const bCaz = elemento('button', Inv.tab === 'cazador' ? 'on' : '', 'Cazador de ofertas');
+    bCaz.type = 'button';
+    bCaz.addEventListener('click', () => { Inv.tab = 'cazador'; pintarInvestigador(); });
+    seg.append(bInv, bCaz);
+    caja.append(seg);
+
+    if (Inv.tab === 'cazador') {
+      pintarCazador(caja);
       return;
     }
 
@@ -3693,7 +4154,7 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     if (vista !== 'luz' && vista !== 'pc' && vista !== 'agentes' && vista !== 'usdt' && vista !== 'novedades' && vista !== 'presencia' && vista !== 'investigador') return;
     if (!document.hidden) await (vista === 'luz' ? cargarLuz() : vista === 'presencia' ? cargarPresencia() : vista === 'agentes' ? cargarAgentes() : vista === 'usdt' ? cargarUsdt() : vista === 'novedades' ? cargarNoticias() : vista === 'investigador' ? cargarInvestigador() : cargarPc());
     if (turno !== S.turnoSeccion || S.vista !== vista) return;
-    await pausa(vista === 'presencia' ? 5000 : vista === 'luz' ? REFRESCO_LUZ_MS : vista === 'agentes' ? REFRESCO_AGENTES_MS : vista === 'usdt' ? REFRESCO_USDT_MS : vista === 'novedades' ? REFRESCO_NOVEDADES_MS : vista === 'investigador' ? REFRESCO_INVESTIGADOR_MS : REFRESCO_PC_MS);
+    await pausa(vista === 'presencia' ? 5000 : vista === 'luz' ? REFRESCO_LUZ_MS : vista === 'agentes' ? REFRESCO_AGENTES_MS : vista === 'usdt' ? REFRESCO_USDT_MS : vista === 'novedades' ? REFRESCO_NOVEDADES_MS : vista === 'investigador' ? (Inv.caz?.caza_activa?.estado === 'cazando' ? REFRESCO_CAZADOR_ACTIVO_MS : REFRESCO_INVESTIGADOR_MS) : REFRESCO_PC_MS);
     if (turno === S.turnoSeccion) refrescarSeccion();
   }
 
