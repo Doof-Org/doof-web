@@ -1517,7 +1517,8 @@ body[data-vista="luz"] #compositor, body[data-vista="pc"] #compositor, body[data
 .caz-criteria { display: flex; flex-wrap: wrap; gap: 5px; }
 .caz-chip { font-size: 11px; color: var(--texto-2); background: var(--superficie-2); border: 1px solid var(--borde-suave); padding: 3px 7px; border-radius: 7px; }
 .caz-chip.hi { color: var(--acento-texto); background: var(--acento-suave); border-color: rgba(91, 140, 255, .28); }
-.caz-hero-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.caz-hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.caz-btn-full { grid-column: 1 / -1; }
 .caz-btn-primary { padding: 10px 13px; border-radius: 11px; background: var(--acento); color: var(--sobre-acento); font-size: 13px; font-weight: 700; text-align: center; }
 .caz-btn-primary:disabled { opacity: .6; }
 .caz-btn-sec { padding: 10px 12px; border-radius: 11px; background: var(--superficie-2); border: 1px solid var(--borde); color: var(--texto-2); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
@@ -1550,11 +1551,13 @@ body[data-vista="luz"] #compositor, body[data-vista="pc"] #compositor, body[data
 .caz-store-badge.bestbuy { background: rgba(14, 30, 62, .92); color: #ffe054; border: 1px solid rgba(77, 136, 255, .55); }
 .caz-store-badge.microcenter { background: rgba(12, 39, 44, .92); color: #5ce1e6; border: 1px solid rgba(92, 225, 230, .45); }
 .caz-store-badge.bh { background: rgba(42, 20, 26, .9); color: #f39aaa; border: 1px solid rgba(232, 120, 138, .45); }
+.caz-store-badge.walmart { background: rgba(12, 34, 62, .92); color: #7cc4ff; border: 1px solid rgba(74, 163, 255, .48); }
 .caz-store-badge.otra { background: rgba(23, 25, 30, .9); color: var(--texto-2); border: 1px solid var(--borde); }
 .caz-score { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; padding: 4px 8px; border-radius: 999px; backdrop-filter: blur(8px); }
 .caz-score.ganga { background: rgba(16, 40, 31, .88); color: var(--verde); border: 1px solid rgba(95, 208, 160, .4); }
 .caz-score.buena { background: rgba(18, 29, 54, .88); color: var(--acento-claro); border: 1px solid rgba(91, 140, 255, .45); }
 .caz-score.ok { background: rgba(45, 34, 15, .88); color: var(--ambar); border: 1px solid rgba(224, 178, 106, .4); }
+.caz-score.manual { background: rgba(45, 26, 56, .9); color: #d8a8ff; border: 1px solid rgba(196, 132, 252, .45); }
 .caz-time-chip { font-size: 10.5px; font-weight: 600; color: var(--texto-2); background: rgba(14, 15, 18, .75); border: 1px solid rgba(255, 255, 255, .1); padding: 3px 7px; border-radius: 7px; max-width: 68%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .caz-body { padding: 13px; display: flex; flex-direction: column; gap: 9px; }
@@ -1570,6 +1573,7 @@ body[data-vista="luz"] #compositor, body[data-vista="pc"] #compositor, body[data
 .caz-spec-tienda.amazon { color: #ffb84d; border-color: rgba(255, 168, 52, .3); background: rgba(255, 168, 52, .08); }
 .caz-spec-tienda.bestbuy { color: #ffe054; border-color: rgba(77, 136, 255, .35); background: rgba(77, 136, 255, .1); }
 .caz-spec-tienda.microcenter { color: #5ce1e6; border-color: rgba(92, 225, 230, .3); background: rgba(92, 225, 230, .08); }
+.caz-spec-tienda.walmart { color: #7cc4ff; border-color: rgba(74, 163, 255, .32); background: rgba(74, 163, 255, .1); }
 .caz-verdict { background: var(--fondo); border-left: 2.5px solid var(--acento); border-radius: 0 9px 9px 0; padding: 8px 10px; font-size: 12.5px; line-height: 1.45; color: var(--texto-2); }
 .caz-verdict b { color: var(--acento-claro); }
 .caz-details { background: var(--superficie-2); border-radius: 10px; padding: 10px 11px; font-size: 12px; color: var(--texto-2); display: flex; flex-direction: column; gap: 6px; }

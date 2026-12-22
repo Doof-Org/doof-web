@@ -56,7 +56,7 @@
   };
 
   const NOMBRE = 'Javier';
-  const VERSION = '2026.12.22-ec0fbaefff';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
+  const VERSION = '2026.12.22-0fe750f948';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
   const MAX_MENSAJES = 200;
   const MAX_BYTES = 25 * 1024 * 1024;
   const ES_REMOTO = location.hostname.endsWith('.github.io');
@@ -1536,6 +1536,7 @@
     if (t.includes('best buy') || t.includes('bestbuy')) return 'bestbuy';
     if (t.includes('micro center') || t.includes('microcenter')) return 'microcenter';
     if (t.includes('b&h') || t.includes('bh')) return 'bh';
+    if (t.includes('walmart')) return 'walmart';
     return 'otra';
   }
 
@@ -1683,6 +1684,20 @@
     }
   }
 
+  async function guardarProductoManual(campos) {
+    try {
+      const cazaId = Inv.caz?.caza_activa?.id;
+      const body = Object.assign({}, campos, cazaId ? { caza_id: cazaId } : {});
+      await api('/investigador/ofertas/manual', { method: 'POST', body: JSON.stringify(body) });
+      avisar('Producto guardado en el cazador ★');
+      Inv.cazModal = null;
+      await cargarCazador();
+      if (S.vista === 'investigador') pintarInvestigador();
+    } catch (e) {
+      avisar(e.message || 'No pude guardar el producto.');
+    }
+  }
+
   function tarjetaInvestigacion(inv) {
     const activa = !!inv.activa;
     const card = elemento('button', 'inv-tarjeta' + (activa ? ' inv-activa' : ''));
@@ -1818,8 +1833,11 @@
 
   function pintarTarjetaOferta(d) {
     const score = Number(d.score || 0);
-    const clsScore = score >= 9.0 ? 'ganga' : score >= 8.5 ? 'buena' : 'ok';
-    const txtScore = score >= 9.0 ? `${score.toFixed(1)} · GANGA` : score >= 8.5 ? `${score.toFixed(1)} · BUENA` : `${score.toFixed(1)} · OK`;
+    const esManual = !!d.manual;
+    const clsScore = esManual && score <= 0 ? 'manual' : score >= 9.0 ? 'ganga' : score >= 8.5 ? 'buena' : 'ok';
+    const txtScore = esManual && score <= 0
+      ? '📌 Tuyo'
+      : score >= 9.0 ? `${score.toFixed(1)} · GANGA` : score >= 8.5 ? `${score.toFixed(1)} · BUENA` : `${score.toFixed(1)} · OK`;
     const clsTienda = tiendaClaseCaz(d.tienda);
     const expanded = Inv.cazDetalle === d.id;
 
@@ -1858,9 +1876,10 @@
     body.append(elemento('h3', 'caz-deal-title', d.titulo || 'Sin título'));
 
     const pRow = elemento('div', 'caz-price-row');
-    pRow.append(elemento('span', 'caz-price-now', '$' + Math.round(Number(d.precio || 0))));
-    if (d.precio_antes && Number(d.precio_antes) > Number(d.precio)) {
-      const pct = Math.round((1 - Number(d.precio) / Number(d.precio_antes)) * 100);
+    const precioNum = Number(d.precio || 0);
+    pRow.append(elemento('span', 'caz-price-now', precioNum > 0 ? ('$' + Math.round(precioNum)) : 'Ver precio'));
+    if (precioNum > 0 && d.precio_antes && Number(d.precio_antes) > precioNum) {
+      const pct = Math.round((1 - precioNum / Number(d.precio_antes)) * 100);
       pRow.append(
         elemento('span', 'caz-price-old', '$' + Math.round(Number(d.precio_antes))),
         elemento('span', 'caz-price-off', `-${pct}%`),
@@ -1876,7 +1895,7 @@
 
     if (d.veredicto) {
       const verd = elemento('div', 'caz-verdict');
-      verd.append(elemento('b', '', 'Antigravity: '), document.createTextNode(d.veredicto));
+      verd.append(elemento('b', '', esManual ? 'Tu nota: ' : 'Antigravity: '), document.createTextNode(d.veredicto));
       body.append(verd);
     }
 
@@ -2008,6 +2027,121 @@
     caja.append(bg);
   }
 
+  function pintarModalProductoManual(caja) {
+    const bg = elemento('div', 'caz-modal-bg');
+    const sheet = elemento('div', 'caz-modal');
+    const head = elemento('div', 'caz-modal-head');
+    head.append(elemento('h3', '', 'Agregar producto guardado'));
+    const bCerrar = elemento('button', 'caz-btn-mini', '✕');
+    bCerrar.type = 'button';
+    bCerrar.addEventListener('click', () => { Inv.cazModal = null; pintarInvestigador(); });
+    head.append(bCerrar);
+    sheet.append(head);
+
+    const campo = (lbl, el) => {
+      const wrap = elemento('div', 'caz-field');
+      wrap.append(elemento('label', '', lbl), el);
+      return wrap;
+    };
+
+    const inUrl = document.createElement('input');
+    inUrl.type = 'url';
+    inUrl.placeholder = 'https://www.amazon.com/dp/... (opcional)';
+
+    const inTit = document.createElement('input');
+    inTit.type = 'text';
+    inTit.placeholder = 'Ej: ASUS Zenbook 14 · Ryzen 7 · 16GB/512GB';
+
+    const inPrecio = document.createElement('input');
+    inPrecio.type = 'number';
+    inPrecio.step = 'any';
+    inPrecio.placeholder = '699';
+
+    const inAntes = document.createElement('input');
+    inAntes.type = 'number';
+    inAntes.step = 'any';
+    inAntes.placeholder = '899 (opcional)';
+
+    const inTienda = document.createElement('select');
+    for (const [v, t] of [
+      ['', 'Auto-detectar por enlace'],
+      ['Amazon USA', 'Amazon USA'],
+      ['Best Buy', 'Best Buy'],
+      ['Micro Center', 'Micro Center'],
+      ['Walmart', 'Walmart'],
+      ['B&H', 'B&H'],
+      ['Newegg', 'Newegg'],
+      ['Otra tienda', 'Otra tienda'],
+    ]) {
+      const op = document.createElement('option');
+      op.value = v; op.textContent = t;
+      inTienda.append(op);
+    }
+
+    inUrl.addEventListener('input', () => {
+      const u = inUrl.value.toLowerCase();
+      if (u.includes('amazon.') || u.includes('a.co') || u.includes('amzn.to')) inTienda.value = 'Amazon USA';
+      else if (u.includes('bestbuy.')) inTienda.value = 'Best Buy';
+      else if (u.includes('microcenter.')) inTienda.value = 'Micro Center';
+      else if (u.includes('walmart.')) inTienda.value = 'Walmart';
+      else if (u.includes('bhphotovideo.')) inTienda.value = 'B&H';
+      else if (u.includes('newegg.')) inTienda.value = 'Newegg';
+    });
+
+    const inUbic = document.createElement('input');
+    inUbic.type = 'text';
+    inUbic.placeholder = 'Ej: Envío Prime · Retiro Miami';
+
+    const inSpecs = document.createElement('input');
+    inSpecs.type = 'text';
+    inSpecs.placeholder = 'Ryzen 7, 16GB RAM, 512GB SSD (opcional)';
+
+    const inNota = document.createElement('textarea');
+    inNota.rows = 2;
+    inNota.placeholder = 'Por qué te llamó la atención (opcional)';
+
+    const rowP = elemento('div', 'caz-field-row');
+    rowP.append(campo('Precio (USD)', inPrecio), campo('Precio antes', inAntes));
+    const rowT = elemento('div', 'caz-field-row');
+    rowT.append(campo('Tienda', inTienda), campo('Envío / zona', inUbic));
+
+    const bGuardar = elemento('button', 'caz-btn-primary', 'Guardar producto');
+    bGuardar.type = 'button';
+    bGuardar.addEventListener('click', async () => {
+      if (!inTit.value.trim() && !inUrl.value.trim()) {
+        avisar('Pon al menos el nombre del producto o el enlace.');
+        return;
+      }
+      bGuardar.disabled = true;
+      bGuardar.textContent = 'Guardando y buscando foto…';
+      await guardarProductoManual({
+        url: inUrl.value.trim(),
+        titulo: inTit.value.trim(),
+        precio: inPrecio.value ? Number(inPrecio.value) : 0,
+        precio_antes: inAntes.value ? Number(inAntes.value) : 0,
+        tienda: inTienda.value,
+        ubicacion: inUbic.value.trim(),
+        specs: inSpecs.value.trim(),
+        nota: inNota.value.trim(),
+      });
+      bGuardar.disabled = false;
+      bGuardar.textContent = 'Guardar producto';
+    });
+
+    sheet.append(
+      campo('Enlace del producto (URL)', inUrl),
+      campo('Nombre / modelo', inTit),
+      rowP,
+      rowT,
+      campo('Specs (separadas por coma)', inSpecs),
+      campo('Nota personal', inNota),
+      bGuardar,
+    );
+    bg.append(sheet);
+    bg.addEventListener('click', (e) => { if (e.target === bg) { Inv.cazModal = null; pintarInvestigador(); } });
+    caja.append(bg);
+  }
+
   function pintarCazador(caja) {
     if (!Inv.caz && Inv.cazFalla) {
       caja.appendChild(encabezadoCasa('mal', 'No llego al cazador de ofertas', textoDeFalla(Inv.cazFalla)));
@@ -2069,14 +2203,17 @@
     hero.append(chips);
 
     const actions = elemento('div', 'caz-hero-actions');
-    const bCazar = elemento('button', 'caz-btn-primary', cazando ? 'Cazando con Antigravity…' : 'Cazar ahora con Antigravity');
+    const bCazar = elemento('button', 'caz-btn-primary caz-btn-full', cazando ? 'Cazando con Antigravity…' : 'Cazar ahora con Antigravity');
     bCazar.type = 'button';
     bCazar.disabled = cazando || !Inv.caz.agy_disponible;
     bCazar.addEventListener('click', dispararCazaAhora);
+    const bAgregar = elemento('button', 'caz-btn-sec', '+ Agregar producto');
+    bAgregar.type = 'button';
+    bAgregar.addEventListener('click', () => { Inv.cazModal = 'producto'; pintarInvestigador(); });
     const bNueva = elemento('button', 'caz-btn-sec', '+ Otra caza');
     bNueva.type = 'button';
     bNueva.addEventListener('click', () => { Inv.cazModal = 'nueva'; pintarInvestigador(); });
-    actions.append(bCazar, bNueva);
+    actions.append(bCazar, bAgregar, bNueva);
     hero.append(actions);
 
     if (!Inv.caz.agy_disponible) {
@@ -2109,8 +2246,19 @@
       ['Amazon USA', 'Amazon'],
       ['Best Buy', 'Best Buy'],
       ['Micro Center', 'Micro Center'],
+      ['Walmart', 'Walmart'],
       ['guardadas', '★ Guardadas'],
     ];
+    const yaEstan = new Set(opcionesFiltro.map((o) => o[0]));
+    for (const o of ofertas) {
+      if (o.tienda && !yaEstan.has(o.tienda)) {
+        yaEstan.add(o.tienda);
+        opcionesFiltro.splice(opcionesFiltro.length - 1, 0, [o.tienda, o.tienda]);
+      }
+    }
+    if (ofertas.some((o) => o.manual)) {
+      opcionesFiltro.push(['manuales', '📌 Tuyas']);
+    }
     for (const [val, lbl] of opcionesFiltro) {
       const p = elemento('button', 'caz-pill' + (Inv.cazFiltro === val ? ' on' : ''), lbl);
       p.type = 'button';
@@ -2121,9 +2269,18 @@
     const visibles = ofertas.filter((d) => {
       if (Inv.cazFiltro === 'ganga') return Number(d.score || 0) >= 9.0;
       if (Inv.cazFiltro === 'guardadas') return !!d.guardada;
+      if (Inv.cazFiltro === 'manuales') return !!d.manual;
       if (Inv.cazFiltro !== 'todas') return d.tienda === Inv.cazFiltro;
       return true;
-    }).sort((a, b) => Inv.cazOrden === 'precio' ? Number(a.precio) - Number(b.precio) : Number(b.score) - Number(a.score));
+    }).sort((a, b) => {
+      if (Inv.cazOrden === 'precio') {
+        const pa = Number(a.precio) > 0 ? Number(a.precio) : 999999;
+        const pb = Number(b.precio) > 0 ? Number(b.precio) : 999999;
+        return pa - pb;
+      }
+      if (!!b.manual !== !!a.manual) return b.manual ? 1 : -1;
+      return Number(b.score || 0) - Number(a.score || 0);
+    });
 
     const meta = elemento('div', 'caz-meta');
     const descTot = Number(caza?.descartadas_total || 0) + Number(Inv.caz.descartadas_usuario || 0);
@@ -2149,7 +2306,8 @@
       caja.append(elemento('div', 'caz-vacio', msg));
     }
 
-    if (Inv.cazModal) pintarModalCaza(caja, caza);
+    if (Inv.cazModal === 'producto') pintarModalProductoManual(caja);
+    else if (Inv.cazModal) pintarModalCaza(caja, caza);
   }
 
   function pintarInvestigador() {
