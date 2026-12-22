@@ -1,5 +1,29 @@
 [
   {
+    "id": "cazador-ofertas",
+    "titulo": "Cazador de Ofertas — Prototipo UX",
+    "subtitulo": "Subsección dentro de Investigador conectada a Antigravity (agy) para cazar laptops $500–$800 en Amazon USA, Best Buy FL y Micro Center Miami.",
+    "estado": "Prototipo",
+    "fecha": "2026-12-22",
+    "etiquetas": ["Investigador", "Ofertas", "Antigravity", "DoofApp"],
+    "archivo": "static/demos/cazador-ofertas.html",
+    "notas": [
+      {
+        "titulo": "La idea",
+        "texto": "Agregar una pestaña «Cazador de ofertas» dentro de la sección Investigador de DoofApp. Reutiliza el ciclo headless de Antigravity (agy --output-format stream-json --print=...) cada 6–12 h y bajo demanda con el botón «Cazar ahora»."
+      },
+      {
+        "titulo": "Perfil inicial configurado",
+        "texto": "Laptop para programación y multitarea ($500–$800 USD, 16GB+ RAM, 512GB+ SSD, CPU fuerte) rastreando Amazon USA, Best Buy (envío y retiro en Miami/Orlando), Micro Center Miami y radares de ofertas de USA."
+      }
+    ],
+    "pendientes": [
+      "Validar el diseño, filtros y tarjetas de oferta en esta demo",
+      "Crear tabla de cazas/ofertas en investigador.db y runner headless con agy en proyecto matan",
+      "Conectar rutas /api/investigador/ofertas en servidor.py y la pestaña real en static/app.js"
+    ]
+  },
+  {
     "id": "radio-rapida",
     "titulo": "Radio Instantánea — Prototipo UX",
     "subtitulo": "Simulador interactivo para comparar el tiempo de detección de canciones (Buffer PC ~1.5 s vs 5 s vs actual) y la nueva UX sin datos viejos de hace 11 h.",

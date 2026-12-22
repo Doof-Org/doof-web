@@ -1,0 +1,1150 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DoofApp — Cazador de Ofertas (Prototipo)</title>
+<style>
+  :root {
+    --fondo: #0e0f12;
+    --fondo-hondo: #09090b;
+    --superficie: #17191e;
+    --superficie-2: #1f2229;
+    --hoja: #141519;
+    --borde: #2a2e37;
+    --borde-suave: #212329;
+    --borde-fuerte: #383d48;
+    --texto: #ecedf0;
+    --texto-2: #b9bdc7;
+    --muted: #9da2ad;
+    --tenue: #8b909b;
+    --acento: #5b8cff;
+    --acento-claro: #93b4ff;
+    --acento-texto: #c9d8ff;
+    --acento-suave: rgba(91, 140, 255, .15);
+    --sobre-acento: #06122e;
+    --verde: #5fd0a0;
+    --verde-suave: rgba(95, 208, 160, .14);
+    --ambar: #e0b26a;
+    --ambar-suave: rgba(224, 178, 106, .14);
+    --rojo: #e8788a;
+    --rojo-suave: rgba(232, 120, 138, .14);
+    --r-s: 10px;
+    --r-m: 14px;
+    --r-l: 18px;
+    --curva: cubic-bezier(.22, 1, .36, 1);
+    --fuente: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  html, body {
+    margin: 0;
+    background: var(--fondo-hondo);
+    color: var(--texto);
+    font-family: var(--fuente);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button, input, select { font: inherit; color: inherit; }
+  button { background: none; border: 0; padding: 0; cursor: pointer; }
+  svg { display: block; flex-shrink: 0; }
+
+  .shell {
+    max-width: 540px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    background: var(--fondo);
+    padding-bottom: 84px;
+  }
+
+  /* Barra superior estilo Investigador con sub-pestañas */
+  .top {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(14, 15, 18, .9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--borde-suave);
+    padding: 12px 14px 10px;
+  }
+
+  .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .top-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .top-title strong { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+  .proto-pill {
+    font-size: 10.5px;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--acento-suave);
+    color: var(--acento-claro);
+  }
+
+  .seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--superficie);
+    border: 1px solid var(--borde-suave);
+  }
+  .seg button {
+    padding: 7px 10px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    transition: background .18s, color .18s;
+  }
+  .seg button.on {
+    background: var(--superficie-2);
+    color: var(--texto);
+    box-shadow: inset 0 0 0 1px var(--borde);
+  }
+
+  .content { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* Tarjeta de estado del cazador + Antigravity */
+  .hero-card {
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: var(--r-l);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .hero-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--verde);
+    margin-bottom: 3px;
+  }
+  .hero-eyebrow.running { color: var(--ambar); }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .hero-eyebrow.running .dot { animation: pulse 1.1s infinite; }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .35; transform: scale(.75); }
+  }
+
+  .hero-head h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -.015em;
+  }
+  .hero-sub {
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .btn-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid var(--borde);
+    background: var(--superficie-2);
+    display: grid;
+    place-items: center;
+    color: var(--texto-2);
+    transition: border-color .15s, color .15s;
+  }
+  .btn-icon:hover { border-color: var(--borde-fuerte); color: var(--texto); }
+
+  .criteria {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    font-size: 11.5px;
+    color: var(--texto-2);
+    background: var(--superficie-2);
+    border: 1px solid var(--borde-suave);
+    padding: 4px 8px;
+    border-radius: 8px;
+  }
+  .chip.hi {
+    color: var(--acento-texto);
+    background: var(--acento-suave);
+    border-color: rgba(91, 140, 255, .28);
+  }
+
+  .hero-actions {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 14px;
+    border-radius: 11px;
+    background: var(--acento);
+    color: var(--sobre-acento);
+    font-size: 13.5px;
+    font-weight: 700;
+    transition: transform .14s, opacity .14s, filter .14s;
+  }
+  .btn-primary:active { transform: scale(.98); }
+  .btn-primary:disabled { opacity: .65; cursor: default; }
+
+  .btn-sec {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 11px;
+    background: var(--superficie-2);
+    border: 1px solid var(--borde);
+    color: var(--texto-2);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .btn-sec:hover { border-color: var(--borde-fuerte); color: var(--texto); }
+
+  /* Progreso en vivo de Antigravity */
+  .agy-live {
+    background: var(--fondo);
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .agy-live-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--acento-claro);
+    font-weight: 600;
+  }
+  .agy-bar {
+    height: 5px;
+    border-radius: 999px;
+    background: var(--superficie-2);
+    overflow: hidden;
+  }
+  .agy-bar > i {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--acento), var(--verde));
+    transition: width .35s var(--curva);
+  }
+  .agy-log {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  /* Barra de filtros */
+  .filters-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .filters {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .filters::-webkit-scrollbar { display: none; }
+  .pill {
+    white-space: nowrap;
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--superficie);
+    border: 1px solid var(--borde-suave);
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .pill.on {
+    background: var(--acento-suave);
+    color: var(--acento-claro);
+    border-color: rgba(91, 140, 255, .4);
+  }
+
+  .list-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--tenue);
+    padding: 0 2px;
+  }
+  .sort-btn {
+    color: var(--texto-2);
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* Tarjeta de oferta */
+  .deal {
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: var(--r-l);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color .2s, transform .2s;
+  }
+  .deal.nueva {
+    border-color: var(--verde);
+    box-shadow: 0 0 0 1px rgba(95, 208, 160, .25);
+    animation: popIn .35s var(--curva);
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: translateY(-8px) scale(.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .deal-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .score {
+    font-size: 11.5px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+  .score.ganga { background: var(--verde-suave); color: var(--verde); }
+  .score.buena { background: var(--acento-suave); color: var(--acento-claro); }
+  .score.ok { background: var(--ambar-suave); color: var(--ambar); }
+
+  .store-tag {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--texto-2);
+    background: var(--superficie-2);
+    border: 1px solid var(--borde-suave);
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+  .loc-tag {
+    font-size: 11px;
+    color: var(--tenue);
+  }
+
+  .deal-title {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -.01em;
+  }
+
+  .price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .price-now {
+    font-size: 23px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--texto);
+  }
+  .price-old {
+    font-size: 13.5px;
+    color: var(--tenue);
+    text-decoration: line-through;
+    font-variant-numeric: tabular-nums;
+  }
+  .price-off {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--verde);
+    background: var(--verde-suave);
+    padding: 2px 7px;
+    border-radius: 7px;
+  }
+  .price-hist {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-left: auto;
+  }
+
+  .specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .spec {
+    font-size: 11.5px;
+    color: var(--texto-2);
+    background: var(--fondo);
+    border: 1px solid var(--borde-suave);
+    padding: 3px 7px;
+    border-radius: 7px;
+  }
+
+  .verdict {
+    background: var(--fondo);
+    border-left: 2.5px solid var(--acento);
+    border-radius: 0 9px 9px 0;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--texto-2);
+  }
+  .verdict b { color: var(--acento-claro); font-weight: 650; }
+
+  .details-box {
+    background: var(--superficie-2);
+    border-radius: 10px;
+    padding: 10px 11px;
+    font-size: 12px;
+    color: var(--texto-2);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .details-box ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; }
+  .details-box .warn { color: var(--ambar); }
+
+  .deal-foot {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding-top: 2px;
+  }
+  .btn-go {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: var(--acento-suave);
+    color: var(--acento-claro);
+    border: 1px solid rgba(91, 140, 255, .32);
+    font-size: 13px;
+    font-weight: 650;
+    text-decoration: none;
+  }
+  .btn-mini {
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: var(--superficie-2);
+    border: 1px solid var(--borde);
+    color: var(--texto-2);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .btn-mini.saved {
+    background: var(--ambar-suave);
+    border-color: rgba(224, 178, 106, .4);
+    color: var(--ambar);
+  }
+  .btn-mini.danger:hover {
+    border-color: rgba(232, 120, 138, .45);
+    color: var(--rojo);
+  }
+
+  /* Bloque técnico del ciclo Antigravity */
+  .cycle-card {
+    background: var(--superficie);
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--r-l);
+    padding: 13px 14px;
+    font-size: 12.5px;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cycle-card summary {
+    cursor: pointer;
+    font-weight: 650;
+    color: var(--texto-2);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .cycle-card summary::-webkit-details-marker { display: none; }
+  .cycle-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--borde-suave);
+  }
+  .cycle-step {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+  }
+  .cycle-step code {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 11px;
+    color: var(--acento-claro);
+    background: var(--fondo);
+    padding: 1px 5px;
+    border-radius: 5px;
+  }
+
+  /* Vista placeholder de Investigaciones */
+  .inv-placeholder {
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: var(--r-l);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .inv-item {
+    padding: 11px 12px;
+    border-radius: 12px;
+    background: var(--superficie-2);
+    border: 1px solid var(--borde-suave);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .inv-item strong { font-size: 14px; display: block; }
+  .inv-item small { font-size: 12px; color: var(--muted); }
+
+  /* Hoja modal de ajustes */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(4, 4, 6, .68);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .sheet {
+    width: 100%;
+    max-width: 540px;
+    background: var(--hoja);
+    border-top: 1px solid var(--borde);
+    border-radius: 20px 20px 0 0;
+    padding: 16px 16px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .sheet-head h2 { margin: 0; font-size: 16px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .field input, .field select {
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 13.5px;
+    color: var(--texto);
+  }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    z-index: 50;
+    background: var(--superficie-2);
+    border: 1px solid var(--borde-fuerte);
+    color: var(--texto);
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+    max-width: calc(100% - 28px);
+  }
+  .toast button {
+    color: var(--acento-claro);
+    font-weight: 700;
+    font-size: 12.5px;
+  }
+
+  .empty {
+    text-align: center;
+    padding: 28px 16px;
+    color: var(--muted);
+    font-size: 13.5px;
+    background: var(--superficie);
+    border: 1px dashed var(--borde);
+    border-radius: var(--r-l);
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header class="top">
+    <div class="top-row">
+      <div class="top-title">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--acento-claro)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/><path d="M11 8v6M8 11h6"/></svg>
+        <strong>Investigador</strong>
+        <span class="proto-pill">Demo UX</span>
+      </div>
+      <span id="badge-agy" style="font-size:11.5px;color:var(--verde);font-weight:600">● agy listo</span>
+    </div>
+
+    <div class="seg" role="tablist">
+      <button id="tab-inv" type="button" role="tab">Investigaciones (2)</button>
+      <button id="tab-caz" type="button" role="tab" class="on">Cazador de ofertas</button>
+    </div>
+  </header>
+
+  <!-- VISTA CAZADOR DE OFERTAS -->
+  <main id="vista-cazador" class="content">
+
+    <section class="hero-card">
+      <div class="hero-head">
+        <div>
+          <div id="hero-status" class="hero-eyebrow"><i class="dot"></i><span id="hero-status-txt">Antigravity activo · Auto cada 8 h</span></div>
+          <h1 id="hunt-title">Laptop programación · $500–$800</h1>
+          <p id="hunt-sub" class="hero-sub">Última corrida hace 2 h · Próxima en 6 h · Avisa en Telegram si score ≥ 9.0</p>
+        </div>
+        <button id="btn-config" class="btn-icon" type="button" title="Ajustar búsqueda" aria-label="Ajustar búsqueda">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+        </button>
+      </div>
+
+      <div id="criteria-chips" class="criteria">
+        <span class="chip hi">$500 – $800 USD</span>
+        <span class="chip">16GB+ RAM</span>
+        <span class="chip">512GB+ SSD</span>
+        <span class="chip">CPU fuerte</span>
+        <span class="chip">Amazon USA</span>
+        <span class="chip">Best Buy FL</span>
+        <span class="chip">Micro Center Miami</span>
+      </div>
+
+      <div class="hero-actions">
+        <button id="btn-cazar" class="btn-primary" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M21 12a9 9 0 11-3.2-6.9"/><path d="M21 3v6h-6"/></svg>
+          <span>Cazar ahora con Antigravity</span>
+        </button>
+        <button id="btn-nueva-caza" class="btn-sec" type="button">+ Otra caza</button>
+      </div>
+
+      <div id="agy-live" class="agy-live" hidden>
+        <div class="agy-live-top">
+          <span id="agy-step">Iniciando sesión headless de agy…</span>
+          <span id="agy-pct">0%</span>
+        </div>
+        <div class="agy-bar"><i id="agy-fill"></i></div>
+        <div id="agy-log" class="agy-log">agy --output-format stream-json --print="cazar ofertas laptop..."</div>
+      </div>
+    </section>
+
+    <section class="filters-wrap">
+      <div class="filters" id="filter-pills">
+        <button class="pill on" data-f="todas" type="button">Todas</button>
+        <button class="pill" data-f="ganga" type="button">🔥 Gangas (≥9.0)</button>
+        <button class="pill" data-f="Amazon USA" type="button">Amazon USA</button>
+        <button class="pill" data-f="Best Buy" type="button">Best Buy FL</button>
+        <button class="pill" data-f="Micro Center" type="button">Micro Center Miami</button>
+        <button class="pill" data-f="guardadas" type="button">★ Guardadas</button>
+      </div>
+      <div class="list-meta">
+        <span id="count-txt">4 ofertas verificadas (14 descartadas por specs/precio)</span>
+        <button id="btn-sort" class="sort-btn" type="button">Orden: <span id="sort-label">Mejor valor</span> ▾</button>
+      </div>
+    </section>
+
+    <section id="deals-list" style="display:flex;flex-direction:column;gap:11px"></section>
+
+    <details class="cycle-card">
+      <summary>
+        <span>Cómo funciona el ciclo con Antigravity (agy)</span>
+        <span style="color:var(--acento-claro);font-size:11.5px">Ver flujo ▾</span>
+      </summary>
+      <div class="cycle-steps">
+        <div class="cycle-step"><strong>1.</strong><span>Disparador automático cada <code>6–12 h</code> (hilo en <code>jarvis.py</code>) o botón <b>Cazar ahora</b> desde DoofApp.</span></div>
+        <div class="cycle-step"><strong>2.</strong><span>Lanza <code>agy --output-format stream-json --dangerously-skip-permissions --print=...</code> con tu ficha (presupuesto, specs mínimos, tiendas USA/Florida).</span></div>
+        <div class="cycle-step"><strong>3.</strong><span>Antigravity consulta Amazon USA, Best Buy (envío + pickup Miami/Orlando), Micro Center Miami y radares (Slickdeals / r/LaptopDeals / B&amp;H), descarta 8GB RAM, procesadores viejos y descuentos falsos.</span></div>
+        <div class="cycle-step"><strong>4.</strong><span>Guarda el JSON validado en <code>investigador.db</code> (deduplicado por modelo/tienda) y si aparece una ganga <code>≥ 9.0</code> manda alerta instantánea a Telegram + Push en DoofApp.</span></div>
+      </div>
+    </details>
+
+  </main>
+
+  <!-- VISTA INVESTIGACIONES (REFERENCIA) -->
+  <main id="vista-investigaciones" class="content" hidden>
+    <div class="inv-placeholder">
+      <div style="font-size:13px;color:var(--muted)">Aquí siguen tus investigaciones locales de siempre (MercadoLibre, Marketplace, Maps, WhatsApp). El <b>Cazador de ofertas</b> vive al lado como pestaña propia.</div>
+      <div class="inv-item">
+        <div><strong>Batería LiPo 3.7V 500mAh</strong><small>MercadoLibre · Marketplace · Terminada</small></div>
+        <span class="score ganga">PDF listo</span>
+      </div>
+      <div class="inv-item">
+        <div><strong>Repuesto Yaris · Sensor</strong><small>Maps · WhatsApp · Esperando respuestas</small></div>
+        <span class="score ok">Activa</span>
+      </div>
+    </div>
+  </main>
+
+</div>
+
+<!-- HOJA DE AJUSTES -->
+<div id="sheet-bg" class="sheet-backdrop" hidden>
+  <div class="sheet" role="dialog" aria-label="Ajustar cazador">
+    <div class="sheet-head">
+      <h2>Ajustar cazador de ofertas</h2>
+      <button id="btn-close-sheet" class="btn-icon" type="button" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="field">
+      <label for="in-nombre">Qué estamos cazando</label>
+      <input id="in-nombre" type="text" value="Laptop programación">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="in-min">Mínimo (USD)</label>
+        <input id="in-min" type="number" value="500" step="50">
+      </div>
+      <div class="field">
+        <label for="in-max">Máximo (USD)</label>
+        <input id="in-max" type="number" value="800" step="50">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="in-freq">Frecuencia automática</label>
+        <select id="in-freq">
+          <option value="6">Cada 6 horas</option>
+          <option value="8" selected>Cada 8 horas</option>
+          <option value="12">Cada 12 horas</option>
+          <option value="0">Solo manual</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="in-alerta">Alertar en Telegram si</label>
+        <select id="in-alerta">
+          <option value="9.0" selected>Score ≥ 9.0 (Gangas)</option>
+          <option value="8.5">Score ≥ 8.5 (Buenas)</option>
+          <option value="0">Cualquier oferta nueva</option>
+        </select>
+      </div>
+    </div>
+    <button id="btn-save-sheet" class="btn-primary" type="button">Guardar criterios</button>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden>
+  <span id="toast-msg"></span>
+  <button id="toast-undo" type="button" hidden>Deshacer</button>
+</div>
+
+<script>
+(() => {
+  const DEALS_INICIALES = [
+    {
+      id: 'mc-thinkpad-e16',
+      titulo: 'Lenovo ThinkPad E16 Gen 2 · Ryzen 7 7735HS',
+      tienda: 'Micro Center',
+      tiendaLabel: 'Micro Center · Miami',
+      ubicacion: 'Retiro hoy en Miami (Mall of the Americas)',
+      precio: 649,
+      precioAntes: 899,
+      score: 9.4,
+      hist: 'Mínimo histórico',
+      hace: 'Hace 2 h',
+      specs: ['Ryzen 7 7735HS (8c)', '16GB DDR5 (ampliable)', '512GB NVMe', '16" IPS FHD+', 'Nueva'],
+      veredicto: 'Mejor relación calidad-precio para programar hoy: CPU serie HS muy rápida compilando, dos slots SO-DIMM libres para subir a 32/64GB y teclado ThinkPad.',
+      pros: ['RAM ampliable hasta 64GB DDR5', '2 slots M.2 para segundo SSD', 'Chasis de aluminio y excelente teclado'],
+      contras: ['Solo retiro en tienda física (Miami)', 'Pantalla 300 nits (suficiente en interiores)'],
+      url: 'https://www.microcenter.com/search/search_results.aspx?Ntt=ThinkPad+E16+Ryzen+7',
+      guardada: true,
+      descartada: false,
+      nueva: false
+    },
+    {
+      id: 'bb-zenbook-14',
+      titulo: 'ASUS Zenbook 14 OLED · Core Ultra 5 125H',
+      tienda: 'Best Buy',
+      tiendaLabel: 'Best Buy · Miami / Orlando',
+      ubicacion: 'Envío gratis o pickup Miami / Orlando',
+      precio: 699,
+      precioAntes: 999,
+      score: 9.1,
+      hist: '-$300 esta semana',
+      hace: 'Hace 2 h',
+      specs: ['Core Ultra 5 125H', '16GB LPDDR5X', '1TB SSD NVMe', '14" OLED 120Hz', '1.28 kg'],
+      veredicto: 'Ultra portátil con 1TB de fábrica y batería de 75Wh (~11h reales). Ideal si te mueves mucho entre sitios; ojo, RAM soldada en 16GB.',
+      pros: ['1TB NVMe incluido por debajo de $700', 'Pantalla OLED 120Hz y cuerpo metálico 1.28 kg', 'Stock inmediato en tiendas de Miami y Orlando'],
+      contras: ['RAM soldada (no ampliable más allá de 16GB)'],
+      url: 'https://www.bestbuy.com/site/searchpage.jsp?st=ASUS+Zenbook+14+OLED+Ultra+5',
+      guardada: false,
+      descartada: false,
+      nueva: false
+    },
+    {
+      id: 'amz-swift-go',
+      titulo: 'Acer Swift Go 14 · Ryzen 7 8845HS',
+      tienda: 'Amazon USA',
+      tiendaLabel: 'Amazon USA',
+      ubicacion: 'Envío Prime (vendido por Amazon)',
+      precio: 679,
+      precioAntes: 849,
+      score: 8.8,
+      hist: 'Bajo promedio ($795)',
+      hace: 'Hace 5 h',
+      specs: ['Ryzen 7 8845HS', '16GB LPDDR5X', '512GB Gen4', '14" 1920x1200 IPS', 'USB4 x2'],
+      veredicto: 'El 8845HS vuela en Docker y compilaciones paralelas. Dos puertos USB4 completos para conectar monitores y carga rápida.',
+      pros: ['Vendido y enviado directo por Amazon.com', 'CPU 8c/16t muy eficiente', 'Doble USB4 + HDMI 2.1'],
+      contras: ['16GB soldados', 'Ventilador audible bajo carga sostenida'],
+      url: 'https://www.amazon.com/s?k=Acer+Swift+Go+14+8845HS+16GB',
+      guardada: false,
+      descartada: false,
+      nueva: false
+    },
+    {
+      id: 'bb-pavilion-plus',
+      titulo: 'HP Pavilion Plus 14 · Core Ultra 7 155H',
+      tienda: 'Best Buy',
+      tiendaLabel: 'Best Buy · Online FL',
+      ubicacion: 'Envío 2 días a Florida',
+      precio: 769,
+      precioAntes: 1049,
+      score: 8.4,
+      hist: 'Oferta relámpago',
+      hace: 'Hace 8 h',
+      specs: ['Core Ultra 7 155H', '16GB LPDDR5X', '1TB SSD', '14" 2.8K OLED', 'Nueva'],
+      veredicto: 'Buen salto de CPU y pantalla 2.8K nítida para leer código por horas. Queda cerca del tope de $800, pero con 1TB vale la pena tenerla en radar.',
+      pros: ['Resolución 2.8K muy cómoda para editores', 'Core Ultra 7 155H + 1TB'],
+      contras: ['Cerca del límite de $800', 'Batería promedio (~7-8h)'],
+      url: 'https://www.bestbuy.com/site/searchpage.jsp?st=HP+Pavilion+Plus+14+Ultra+7',
+      guardada: false,
+      descartada: false,
+      nueva: false
+    }
+  ];
+
+  const NUEVA_OFERTA_SIM = {
+    id: 'amz-ideapad-pro-5',
+    titulo: 'Lenovo IdeaPad Pro 5 14" · Ryzen 7 8845HS · 32GB / 1TB',
+    tienda: 'Amazon USA',
+    tiendaLabel: 'Amazon USA',
+    ubicacion: 'Envío Prime · Recién detectada',
+    precio: 749,
+    precioAntes: 1099,
+    score: 9.7,
+    hist: '¡Bajada de -$350 hoy!',
+    hace: 'Justo ahora',
+    specs: ['Ryzen 7 8845HS', '32GB LPDDR5X', '1TB SSD NVMe', '14" 2.8K 120Hz', 'Nueva'],
+    veredicto: 'Hallazgo raro por debajo de $800: 32GB de RAM + 1TB + Ryzen 7 8845HS. Para contenedores, navegadores pesados y proyectos grandes te sobra máquina por años.',
+    pros: ['32GB RAM de fábrica bajo $750 (casi imposible)', '1TB NVMe + pantalla 2.8K 120Hz', 'Chasis de aluminio y batería 84Wh'],
+    contras: ['Suele agotarse en pocas horas a este precio'],
+    url: 'https://www.amazon.com/s?k=Lenovo+IdeaPad+Pro+5+14+32GB+8845HS',
+    guardada: false,
+    descartada: false,
+    nueva: true
+  };
+
+  let deals = DEALS_INICIALES.map(d => ({ ...d }));
+  let filtro = 'todas';
+  let orden = 'score'; // score | precio
+  let cazando = false;
+  let yaCazoNueva = false;
+  let abiertoDetalle = null;
+  let ultimoDescartado = null;
+  let toastTimer = null;
+
+  const $ = s => document.querySelector(s);
+
+  function scoreClass(s) {
+    return s >= 9.0 ? 'ganga' : s >= 8.5 ? 'buena' : 'ok';
+  }
+  function scoreLabel(s) {
+    return s >= 9.0 ? `${s.toFixed(1)} · GANGA` : s >= 8.5 ? `${s.toFixed(1)} · BUENA` : `${s.toFixed(1)} · OK`;
+  }
+
+  function showToast(msg, canUndo = false) {
+    $('#toast-msg').textContent = msg;
+    $('#toast-undo').hidden = !canUndo;
+    $('#toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 4200);
+  }
+
+  function render() {
+    const visibles = deals.filter(d => {
+      if (d.descartada) return false;
+      if (filtro === 'ganga') return d.score >= 9.0;
+      if (filtro === 'guardadas') return d.guardada;
+      if (filtro !== 'todas') return d.tienda === filtro;
+      return true;
+    });
+
+    visibles.sort((a, b) => orden === 'precio' ? a.precio - b.precio : b.score - a.score);
+
+    const descartadas = 14 + deals.filter(d => d.descartada).length;
+    $('#count-txt').textContent = `${visibles.length} oferta${visibles.length === 1 ? '' : 's'} verificada${visibles.length === 1 ? '' : 's'} (${descartadas} descartadas)`;
+
+    const cont = $('#deals-list');
+    cont.replaceChildren();
+
+    if (!visibles.length) {
+      const e = document.createElement('div');
+      e.className = 'empty';
+      e.textContent = 'No hay ofertas en este filtro. Prueba con «Todas» o lanza una caza nueva.';
+      cont.appendChild(e);
+      return;
+    }
+
+    for (const d of visibles) {
+      const pct = Math.round((1 - d.precio / d.precioAntes) * 100);
+      const art = document.createElement('article');
+      art.className = 'deal' + (d.nueva ? ' nueva' : '');
+
+      const expanded = abiertoDetalle === d.id;
+
+      art.innerHTML = `
+        <div class="deal-top">
+          <div class="badges">
+            <span class="score ${scoreClass(d.score)}">${scoreLabel(d.score)}</span>
+            <span class="store-tag">${d.tiendaLabel}</span>
+          </div>
+          <span class="loc-tag">${d.hace}</span>
+        </div>
+        <h2 class="deal-title">${d.titulo}</h2>
+        <div class="price-row">
+          <span class="price-now">$${d.precio}</span>
+          <span class="price-old">$${d.precioAntes}</span>
+          <span class="price-off">-${pct}%</span>
+          <span class="price-hist">${d.hist}</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted)">📍 ${d.ubicacion}</div>
+        <div class="specs">${d.specs.map(s => `<span class="spec">${s}</span>`).join('')}</div>
+        <div class="verdict"><b>Antigravity:</b> ${d.veredicto}</div>
+        ${expanded ? `
+          <div class="details-box">
+            <div><strong style="color:var(--verde)">Lo bueno:</strong></div>
+            <ul>${d.pros.map(p => `<li>${p}</li>`).join('')}</ul>
+            <div><strong class="warn">A tener en cuenta:</strong></div>
+            <ul>${d.contras.map(c => `<li>${c}</li>`).join('')}</ul>
+          </div>
+        ` : ''}
+        <div class="deal-foot">
+          <a class="btn-go" href="${d.url}" target="_blank" rel="noopener noreferrer">Ver oferta ↗</a>
+          <button class="btn-mini" data-act="det" data-id="${d.id}" type="button">${expanded ? 'Ocultar' : 'Detalles'}</button>
+          <button class="btn-mini ${d.guardada ? 'saved' : ''}" data-act="save" data-id="${d.id}" type="button" title="Guardar">${d.guardada ? '★' : '☆'}</button>
+          <button class="btn-mini danger" data-act="drop" data-id="${d.id}" type="button" title="Descartar">✕</button>
+        </div>
+      `;
+      cont.appendChild(art);
+    }
+  }
+
+  // Delegación de eventos en tarjetas
+  $('#deals-list').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const act = btn.dataset.act;
+    const d = deals.find(x => x.id === id);
+    if (!d) return;
+
+    if (act === 'det') {
+      abiertoDetalle = abiertoDetalle === id ? null : id;
+      render();
+    } else if (act === 'save') {
+      d.guardada = !d.guardada;
+      render();
+      showToast(d.guardada ? 'Guardada en favoritos ★' : 'Quitada de favoritos');
+    } else if (act === 'drop') {
+      d.descartada = true;
+      ultimoDescartado = d;
+      render();
+      showToast('Oferta descartada (no volverá a avisarte)', true);
+    }
+  });
+
+  $('#toast-undo').addEventListener('click', () => {
+    if (ultimoDescartado) {
+      ultimoDescartado.descartada = false;
+      ultimoDescartado = null;
+      $('#toast').hidden = true;
+      render();
+    }
+  });
+
+  // Filtros
+  $('#filter-pills').addEventListener('click', (e) => {
+    const p = e.target.closest('.pill');
+    if (!p) return;
+    filtro = p.dataset.f;
+    document.querySelectorAll('.pill').forEach(x => x.classList.toggle('on', x === p));
+    render();
+  });
+
+  // Orden
+  $('#btn-sort').addEventListener('click', () => {
+    orden = orden === 'score' ? 'precio' : 'score';
+    $('#sort-label').textContent = orden === 'score' ? 'Mejor valor' : 'Menor precio';
+    render();
+  });
+
+  // Sub-pestañas Investigador
+  $('#tab-inv').addEventListener('click', () => {
+    $('#tab-inv').classList.add('on');
+    $('#tab-caz').classList.remove('on');
+    $('#vista-investigaciones').hidden = false;
+    $('#vista-cazador').hidden = true;
+  });
+  $('#tab-caz').addEventListener('click', () => {
+    $('#tab-caz').classList.add('on');
+    $('#tab-inv').classList.remove('on');
+    $('#vista-investigaciones').hidden = true;
+    $('#vista-cazador').hidden = false;
+  });
+
+  // Simulación en vivo del ciclo de Antigravity
+  $('#btn-cazar').addEventListener('click', async () => {
+    if (cazando) return;
+    cazando = true;
+    const btn = $('#btn-cazar');
+    btn.disabled = true;
+    btn.querySelector('span').textContent = 'Cazando con Antigravity…';
+    $('#hero-status').classList.add('running');
+    $('#hero-status-txt').textContent = 'agy ejecutando búsqueda en vivo…';
+    $('#badge-agy').textContent = '● agy trabajando';
+    $('#badge-agy').style.color = 'var(--ambar)';
+    $('#agy-live').hidden = false;
+
+    const pasos = [
+      [15, 'Iniciando agy headless (stream-json)…', 'init: conversation_id=caz_8f2a · perfil=laptop_dev_500_800'],
+      [38, 'Rastreando Amazon USA y Slickdeals…', 'search_web: 19 candidatas · descartando 8GB RAM y sellers sin garantía'],
+      [62, 'Verificando Best Buy (Miami / Orlando)…', 'check: stock pickup Miami/Orlando + precios históricos 90 días'],
+      [84, 'Consultando Micro Center Miami y B&H…', 'compare: evaluando CPU/RAM/SSD por dólar y validando enlaces'],
+      [100, 'Guardando resultados en investigador.db…', yaCazoNueva ? 'done: precios actualizados, sin gangas nuevas en esta vuelta' : 'done: ¡1 GANGA NUEVA (9.7) detectada! Enviando aviso a Telegram + Push']
+    ];
+
+    for (const [pct, step, log] of pasos) {
+      $('#agy-pct').textContent = pct + '%';
+      $('#agy-fill').style.width = pct + '%';
+      $('#agy-step').textContent = step;
+      $('#agy-log').textContent = log;
+      await new Promise(r => setTimeout(r, 750));
+    }
+
+    if (!yaCazoNueva) {
+      yaCazoNueva = true;
+      deals.unshift({ ...NUEVA_OFERTA_SIM });
+      filtro = 'todas';
+      document.querySelectorAll('.pill').forEach(x => x.classList.toggle('on', x.dataset.f === 'todas'));
+      render();
+      showToast('🔥 Nueva ganga (9.7): IdeaPad Pro 5 32GB/1TB a $749 — aviso enviado');
+    } else {
+      showToast('Corrida lista: 5 ofertas vigentes verificadas sin cambios de precio');
+    }
+
+    $('#hunt-sub').textContent = 'Última corrida hace un momento · Próxima en 8 h · Avisa en Telegram si score ≥ 9.0';
+    $('#hero-status').classList.remove('running');
+    $('#hero-status-txt').textContent = 'Antigravity activo · Auto cada 8 h';
+    $('#badge-agy').textContent = '● agy listo';
+    $('#badge-agy').style.color = 'var(--verde)';
+    btn.disabled = false;
+    btn.querySelector('span').textContent = 'Cazar ahora con Antigravity';
+    setTimeout(() => { $('#agy-live').hidden = true; $('#agy-fill').style.width = '0%'; }, 1400);
+    cazando = false;
+  });
+
+  // Modal de ajustes
+  const abrirSheet = () => { $('#sheet-bg').hidden = false; };
+  const cerrarSheet = () => { $('#sheet-bg').hidden = true; };
+  $('#btn-config').addEventListener('click', abrirSheet);
+  $('#btn-nueva-caza').addEventListener('click', () => {
+    showToast('En la versión real podrás tener varias cazas activas (laptop, monitor, GPU…)');
+  });
+  $('#btn-close-sheet').addEventListener('click', cerrarSheet);
+  $('#sheet-bg').addEventListener('click', (e) => { if (e.target === $('#sheet-bg')) cerrarSheet(); });
+
+  $('#btn-save-sheet').addEventListener('click', () => {
+    const nombre = $('#in-nombre').value.trim() || 'Laptop programación';
+    const min = $('#in-min').value || 500;
+    const max = $('#in-max').value || 800;
+    const freq = $('#in-freq').value;
+    const alerta = $('#in-alerta').value;
+
+    $('#hunt-title').textContent = `${nombre} · $${min}–$${max}`;
+    const freqTxt = freq === '0' ? 'Solo manual' : `Auto cada ${freq} h`;
+    $('#hero-status-txt').textContent = `Antigravity activo · ${freqTxt}`;
+    const alertaTxt = alerta === '0' ? 'cualquier oferta nueva' : `score ≥ ${alerta}`;
+    $('#hunt-sub').textContent = `Criterios actualizados · ${freqTxt} · Avisa en Telegram si ${alertaTxt}`;
+    $('#criteria-chips').children[0].textContent = `$${min} – $${max} USD`;
+    cerrarSheet();
+    showToast('Criterios guardados ✓');
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
