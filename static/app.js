@@ -56,7 +56,7 @@
   };
 
   const NOMBRE = 'Javier';
-  const VERSION = '2026.12.22-b0f24c9d71';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
+  const VERSION = '2026.12.22-ec0fbaefff';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
   const MAX_MENSAJES = 200;
   const MAX_BYTES = 25 * 1024 * 1024;
   const ES_REMOTO = location.hostname.endsWith('.github.io');
@@ -1826,12 +1826,17 @@
     const art = elemento('article', 'caz-deal');
 
     // Foto de la laptop + badges superpuestos
-    const media = elemento('div', 'caz-media');
+    const media = elemento('div', 'caz-media' + (d.tiene_imagen ? ' caz-media-real' : ''));
     const img = document.createElement('img');
     img.alt = d.titulo || 'Oferta';
     img.loading = 'lazy';
     const fallback = laptopFallbackSvg(d.titulo, d.tienda);
-    img.addEventListener('error', () => { if (img.src !== fallback) img.src = fallback; });
+    img.addEventListener('error', () => {
+      if (img.src !== fallback) {
+        media.classList.remove('caz-media-real');
+        img.src = fallback;
+      }
+    });
     if (d.tiene_imagen) ponerImagen(img, '/api/investigador/ofertas/' + encodeURIComponent(d.id) + '/imagen');
     else img.src = fallback;
 
