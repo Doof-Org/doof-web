@@ -56,7 +56,7 @@
   };
 
   const NOMBRE = 'Javier';
-  const VERSION = '2026.12.20-9fe38ec735';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
+  const VERSION = '2026.12.22-07994102eb';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
   const MAX_MENSAJES = 200;
   const MAX_BYTES = 25 * 1024 * 1024;
   const ES_REMOTO = location.hostname.endsWith('.github.io');
@@ -1744,7 +1744,7 @@
   // Doof lista las sesiones de agentes de terminal de la PC y lo que dejaron. Responderles pasa por la huella (tarjeta TIPO_RESPONDER): el agente tiene
   // permisos sobre la PC. El aviso de "terminó" y su respuesta llegan como un mensaje más de Doof por el chat, así que no hay nada que escuchar aparte.
   const REFRESCO_AGENTES_MS = 8000;
-  const A = { lista: null, falla: null, abierto: null, detalle: null, detalleFalla: null, leida: null };
+  const A = { lista: null, falla: null, abierto: null, detalle: null, detalleFalla: null, leida: null, pregClave: null, pregSel: {} };
 
   async function cargarAgentes() {
     try {
@@ -2436,6 +2436,7 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
         await postJson(ruta, { texto });
       }
       A.campo.value = '';
+      A.pregSel = {};
       if (A.adjuntosResponder) A.adjuntosResponder.limpiar();
       await cargarAprobaciones();      // deja la tarjeta con la huella y esconde el campo
     } catch (e) {
@@ -2772,20 +2773,107 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     }
 
     if (d.pregunta && d.pregunta.preguntas && d.pregunta.preguntas.length) {
+      const preguntas = d.pregunta.preguntas;
+      const clavePreg = `${A.abierto || ''}::${JSON.stringify(preguntas)}`;
+      if (A.pregClave !== clavePreg) {
+        A.pregClave = clavePreg;
+        A.pregSel = {};
+      }
+      const puedeResponder = !!d.puede_responder;
+      const limpiarOp = (txt) => String(txt || '').replace(/^\(Recommended\)\s*/i, '').trim();
+      const armarTextoRespuestas = () => {
+        const lineas = [];
+        preguntas.forEach((q, qi) => {
+          const elegidos = (A.pregSel[qi] || []).map((oi) => limpiarOp(q.opciones[oi])).filter(Boolean);
+          if (!elegidos.length) return;
+          if (preguntas.length === 1) lineas.push(elegidos.join('; '));
+          else lineas.push(`${qi + 1}. ${q.texto}: ${elegidos.join('; ')}`);
+        });
+        return lineas.join('\n');
+      };
+
       const bp = elemento('div', 'agente-banner pregunta');
       bp.appendChild(elemento('span', 'agente-banner-titulo', 'El agente está esperando tu respuesta'));
       const ol = elemento('ol', 'agente-pregunta-lista');
-      for (const q of d.pregunta.preguntas) {
+      let btnEnviarSel = null;
+      let notaSel = null;
+      const actualizarAccionesPregunta = () => {
+        const respondidas = preguntas.reduce((acc, _, qi) => acc + ((A.pregSel[qi] && A.pregSel[qi].length) ? 1 : 0), 0);
+        if (btnEnviarSel) {
+          btnEnviarSel.disabled = respondidas === 0;
+          btnEnviarSel.textContent = respondidas > 0
+            ? (preguntas.length > 1 ? `Responder (${respondidas}/${preguntas.length})` : 'Responder')
+            : 'Selecciona una opción';
+        }
+        if (notaSel) {
+          notaSel.textContent = respondidas > 0
+            ? 'También puedes editar el texto abajo antes de enviar.'
+            : 'Toca las opciones para armar tu respuesta.';
+        }
+      };
+
+      preguntas.forEach((q, qi) => {
         const li = elemento('li', '');
-        li.appendChild(elemento('div', '', q.texto));
+        const tituloQ = elemento('div', 'agente-pregunta-enunciado');
+        tituloQ.appendChild(document.createTextNode(q.texto));
+        if (q.multiple) tituloQ.appendChild(elemento('span', 'agente-pregunta-multi', 'varias opciones'));
+        li.appendChild(tituloQ);
         if (q.opciones && q.opciones.length) {
           const opts = elemento('div', 'agente-pregunta-opciones');
-          for (const op of q.opciones) opts.appendChild(elemento('span', 'agente-pregunta-opt', op));
+          const botonesGrupo = [];
+          q.opciones.forEach((op, oi) => {
+            const btn = elemento('button', 'agente-pregunta-opt' + (q.multiple ? ' multi' : ''));
+            btn.type = 'button';
+            const selInicial = (A.pregSel[qi] || []).includes(oi);
+            btn.classList.toggle('seleccionada', selInicial);
+            btn.setAttribute('aria-pressed', selInicial ? 'true' : 'false');
+            btn.disabled = !puedeResponder;
+            const check = elemento('span', 'agente-pregunta-check', selInicial ? '✓' : '');
+            btn.append(check, elemento('span', 'agente-pregunta-opt-txt', op));
+            btn.addEventListener('click', () => {
+              if (!puedeResponder) return;
+              const actual = Array.isArray(A.pregSel[qi]) ? A.pregSel[qi].slice() : [];
+              if (q.multiple) {
+                const pos = actual.indexOf(oi);
+                if (pos >= 0) actual.splice(pos, 1);
+                else actual.push(oi);
+                actual.sort((a, b) => a - b);
+              } else {
+                const ya = actual.length === 1 && actual[0] === oi;
+                actual.length = 0;
+                if (!ya) actual.push(oi);
+              }
+              A.pregSel[qi] = actual;
+              botonesGrupo.forEach((b, idx) => {
+                const activo = actual.includes(idx);
+                b.classList.toggle('seleccionada', activo);
+                b.setAttribute('aria-pressed', activo ? 'true' : 'false');
+                const ck = b.querySelector('.agente-pregunta-check');
+                if (ck) ck.textContent = activo ? '✓' : '';
+              });
+              if (A.campo) A.campo.value = armarTextoRespuestas();
+              actualizarAccionesPregunta();
+            });
+            botonesGrupo.push(btn);
+            opts.appendChild(btn);
+          });
           li.appendChild(opts);
         }
         ol.appendChild(li);
-      }
+      });
       bp.appendChild(ol);
+
+      if (puedeResponder) {
+        const pie = elemento('div', 'agente-pregunta-pie');
+        notaSel = elemento('span', 'agente-pregunta-nota');
+        btnEnviarSel = botonDe('Selecciona una opción', (btn) => {
+          if (A.campo && !A.campo.value.trim()) A.campo.value = armarTextoRespuestas();
+          return pedirRespuestaAgente(btn);
+        }, true);
+        pie.append(notaSel, btnEnviarSel);
+        bp.appendChild(pie);
+        actualizarAccionesPregunta();
+      }
       wrap.appendChild(bp);
     }
 
