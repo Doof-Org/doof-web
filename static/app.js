@@ -56,7 +56,7 @@
   };
 
   const NOMBRE = 'Javier';
-  const VERSION = '2026.12.22-0fe750f948';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
+  const VERSION = '2026.12.23-71915d94fd';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
   const MAX_MENSAJES = 200;
   const MAX_BYTES = 25 * 1024 * 1024;
   const ES_REMOTO = location.hostname.endsWith('.github.io');
@@ -1627,10 +1627,7 @@
   async function dispararCazaAhora() {
     const cazaId = Inv.caz?.caza_activa?.id;
     try {
-      const resp = await api('/investigador/ofertas/cazar', {
-        method: 'POST',
-        body: JSON.stringify(cazaId ? { caza_id: cazaId } : {}),
-      });
+      const resp = await postJson('/investigador/ofertas/cazar', cazaId ? { caza_id: cazaId } : {});
       if (resp.caza && Inv.caz) Inv.caz.caza_activa = resp.caza;
       avisar('Antigravity salió a cazar ofertas. Te aviso si cae una ganga.');
       if (S.vista === 'investigador') {
@@ -1644,10 +1641,7 @@
 
   async function ejecutarAccionOferta(oferta, accion) {
     try {
-      const resp = await api('/investigador/ofertas/' + encodeURIComponent(oferta.id) + '/accion', {
-        method: 'POST',
-        body: JSON.stringify({ accion }),
-      });
+      const resp = await postJson('/investigador/ofertas/' + encodeURIComponent(oferta.id) + '/accion', { accion });
       if (resp.oferta && Inv.caz?.ofertas) {
         const idx = Inv.caz.ofertas.findIndex((o) => o.id === oferta.id);
         if (idx !== -1) {
@@ -1668,12 +1662,12 @@
     try {
       let resp;
       if (modo === 'nueva') {
-        resp = await api('/investigador/ofertas/cazas', { method: 'POST', body: JSON.stringify(campos) });
+        resp = await postJson('/investigador/ofertas/cazas', campos);
         if (resp.caza?.id) Inv.cazId = resp.caza.id;
         avisar('Nueva caza creada ✓');
       } else {
         const id = Inv.caz?.caza_activa?.id;
-        resp = await api('/investigador/ofertas/cazas/' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify(campos) });
+        resp = await postJson('/investigador/ofertas/cazas/' + encodeURIComponent(id), campos);
         avisar('Criterios guardados ✓');
       }
       Inv.cazModal = null;
@@ -1688,7 +1682,7 @@
     try {
       const cazaId = Inv.caz?.caza_activa?.id;
       const body = Object.assign({}, campos, cazaId ? { caza_id: cazaId } : {});
-      await api('/investigador/ofertas/manual', { method: 'POST', body: JSON.stringify(body) });
+      await postJson('/investigador/ofertas/manual', body);
       avisar('Producto guardado en el cazador ★');
       Inv.cazModal = null;
       await cargarCazador();
