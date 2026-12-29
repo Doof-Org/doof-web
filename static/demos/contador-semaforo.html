@@ -129,12 +129,57 @@
     }
 
     .stage.night {
-      background: radial-gradient(circle at 50% 42%, #161d2b 0%, #090b10 75%);
+      background: #0a1020;
     }
 
     .stage.day {
-      background: linear-gradient(180deg, #6cb4ee 0%, #a9d6f7 56%, #7d877f 56%, #5f6660 100%);
+      background: #78b3ff;
     }
+
+    /* Fondo estilo ciudad de Minecraft (SVG pixel/voxel autocontenido) */
+    .mc-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      shape-rendering: crispEdges;
+    }
+
+    .mc-bg .day-only { opacity: 0; transition: opacity 0.35s ease; }
+    .mc-bg .night-only { opacity: 1; transition: opacity 0.35s ease; }
+    .stage.day .mc-bg .day-only { opacity: 1; }
+    .stage.day .mc-bg .night-only { opacity: 0; }
+
+    .mc-bg .mc-cloud { fill: rgba(38, 52, 82, 0.55); transition: fill 0.35s ease; }
+    .stage.day .mc-bg .mc-cloud { fill: rgba(255, 255, 255, 0.9); }
+
+    .mc-bg .mc-bldg-1 { fill: #1a2130; transition: fill 0.35s ease; }
+    .mc-bg .mc-bldg-2 { fill: #232b3d; transition: fill 0.35s ease; }
+    .mc-bg .mc-bldg-3 { fill: #161c29; transition: fill 0.35s ease; }
+    .stage.day .mc-bg .mc-bldg-1 { fill: #8c96a6; }
+    .stage.day .mc-bg .mc-bldg-2 { fill: #b4bcc7; }
+    .stage.day .mc-bg .mc-bldg-3 { fill: #768091; }
+
+    .mc-bg .mc-win-off { fill: #0e131e; transition: fill 0.35s ease; }
+    .mc-bg .mc-win-on  { fill: #ffe082; transition: fill 0.35s ease; }
+    .stage.day .mc-bg .mc-win-off { fill: #5e7fa3; }
+    .stage.day .mc-bg .mc-win-on  { fill: #7cb0db; }
+
+    .mc-bg .mc-leaf-1 { fill: #183a22; transition: fill 0.35s ease; }
+    .mc-bg .mc-leaf-2 { fill: #1f4d2c; transition: fill 0.35s ease; }
+    .mc-bg .mc-trunk  { fill: #2c1f16; transition: fill 0.35s ease; }
+    .stage.day .mc-bg .mc-leaf-1 { fill: #3f8f37; }
+    .stage.day .mc-bg .mc-leaf-2 { fill: #55ab44; }
+    .stage.day .mc-bg .mc-trunk  { fill: #6b4a2b; }
+
+    .mc-bg .mc-sidewalk { fill: #353c48; transition: fill 0.35s ease; }
+    .mc-bg .mc-road     { fill: #1a1e26; transition: fill 0.35s ease; }
+    .mc-bg .mc-line     { fill: #a68b2e; transition: fill 0.35s ease; }
+    .stage.day .mc-bg .mc-sidewalk { fill: #b8bec7; }
+    .stage.day .mc-bg .mc-road     { fill: #4a505c; }
+    .stage.day .mc-bg .mc-line     { fill: #f5d142; }
 
     .stage-center {
       position: relative;
@@ -144,6 +189,7 @@
       align-items: center;
       justify-content: center;
       min-height: 220px;
+      z-index: 2;
     }
 
     /* Poste horizontal estilo TC/RTC */
@@ -160,7 +206,8 @@
     }
 
     .stage.day .mast-arm {
-      background: linear-gradient(180deg, #9aa3b0 0%, #68717e 55%, #464c55 100%);
+      background: linear-gradient(180deg, #cfd6e0 0%, #96a0ae 55%, #6a7380 100%);
+      box-shadow: 0 5px 12px rgba(0,0,0,0.22);
     }
 
     .assembly {
@@ -184,6 +231,13 @@
       gap: 9px;
       box-shadow: 0 16px 30px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08);
       flex-shrink: 0;
+      transition: all 0.25s ease;
+    }
+
+    .stage.day .traffic-head {
+      background: #23272f;
+      border-color: #464e5c;
+      box-shadow: 0 10px 22px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.18);
     }
 
     .lamp {
@@ -246,7 +300,13 @@
       box-shadow: 0 12px 18px rgba(0,0,0,0.65);
       z-index: 4;
       pointer-events: none;
-      transition: opacity 0.2s;
+      transition: opacity 0.2s, background 0.25s, border-color 0.25s;
+    }
+
+    .stage.day .sun-visor {
+      background: linear-gradient(180deg, #525b69 0%, #2e343e 55%, #191d24 100%);
+      border-color: #6b7688;
+      box-shadow: 0 8px 14px rgba(0,0,0,0.3);
     }
 
     .sun-visor::after {
@@ -274,6 +334,16 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      transition: all 0.25s ease;
+    }
+
+    .stage.day .housing {
+      background: #14171d;
+      border-color: #464e5c;
+      box-shadow:
+        0 12px 26px rgba(0,0,0,0.32),
+        inset 0 8px 14px rgba(0,0,0,0.55),
+        inset 0 0 0 2px #0b0d11;
     }
 
     .led-svg {
@@ -308,9 +378,28 @@
       filter: drop-shadow(0 0 4px #16f275) drop-shadow(0 0 9px rgba(22,242,117,0.85));
     }
 
-    .stage.day .led-dot.lit-red { filter: drop-shadow(0 0 3px rgba(255,42,42,0.7)); }
-    .stage.day .led-dot.lit-yellow { filter: drop-shadow(0 0 3px rgba(255,191,0,0.7)); }
-    .stage.day .led-dot.lit-green { filter: drop-shadow(0 0 3px rgba(22,242,117,0.7)); }
+    .stage.day .led-dot.lit-red {
+      fill: #ff3b30;
+      filter: drop-shadow(0 0 3px #ff2a2a) drop-shadow(0 0 6px rgba(255,42,42,0.7));
+    }
+    .stage.day .led-dot.lit-yellow {
+      fill: #ffd000;
+      filter: drop-shadow(0 0 3px #ffbf00) drop-shadow(0 0 6px rgba(255,191,0,0.7));
+    }
+    .stage.day .led-dot.lit-green {
+      fill: #26ff85;
+      filter: drop-shadow(0 0 3px #16f275) drop-shadow(0 0 6px rgba(22,242,117,0.7));
+    }
+
+    .stage.day .stage-badge {
+      background: rgba(255, 255, 255, 0.86);
+      border-color: rgba(15, 23, 42, 0.14);
+      color: #334155;
+    }
+
+    .stage.day .stage-badge strong {
+      color: #0f172a;
+    }
 
     .stage-badge {
       position: relative;
@@ -661,6 +750,122 @@
   <main class="layout">
     <!-- VISUALIZADOR -->
     <section id="stage" class="stage night">
+      <!-- Fondo estilo ciudad Minecraft 1.12.2 (Día / Noche) -->
+      <svg class="mc-bg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="mcSkyNight" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#070c1a" />
+            <stop offset="65%" stop-color="#13203d" />
+            <stop offset="100%" stop-color="#1b2b4a" />
+          </linearGradient>
+          <linearGradient id="mcSkyDay" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#5e9eff" />
+            <stop offset="65%" stop-color="#9ccaff" />
+            <stop offset="100%" stop-color="#cde6ff" />
+          </linearGradient>
+        </defs>
+
+        <!-- Cielo -->
+        <rect class="night-only" width="640" height="360" fill="url(#mcSkyNight)" />
+        <rect class="day-only" width="640" height="360" fill="url(#mcSkyDay)" />
+
+        <!-- Estrellas + Luna cuadrada (Noche) -->
+        <g class="night-only">
+          <rect x="44" y="26" width="4" height="4" fill="#e2e8f0" opacity="0.8" />
+          <rect x="132" y="42" width="3" height="3" fill="#cbd5e1" opacity="0.65" />
+          <rect x="248" y="20" width="4" height="4" fill="#f8fafc" opacity="0.85" />
+          <rect x="330" y="34" width="3" height="3" fill="#cbd5e1" opacity="0.6" />
+          <rect x="422" y="18" width="4" height="4" fill="#e2e8f0" opacity="0.75" />
+          <rect x="572" y="48" width="3" height="3" fill="#f8fafc" opacity="0.7" />
+          <rect x="518" y="22" width="32" height="32" fill="#e2e8f0" />
+          <rect x="524" y="28" width="8" height="8" fill="#cbd5e1" />
+          <rect x="536" y="38" width="8" height="8" fill="#cbd5e1" />
+        </g>
+
+        <!-- Sol cuadrado Minecraft (Día) -->
+        <g class="day-only">
+          <rect x="504" y="16" width="52" height="52" fill="#fff9c4" opacity="0.35" />
+          <rect x="514" y="26" width="32" height="32" fill="#fff59d" />
+          <rect x="518" y="30" width="24" height="24" fill="#fffde7" />
+        </g>
+
+        <!-- Nubes cúbicas de Minecraft -->
+        <rect class="mc-cloud" x="30" y="54" width="96" height="16" />
+        <rect class="mc-cloud" x="50" y="42" width="56" height="12" />
+        <rect class="mc-cloud" x="210" y="36" width="118" height="16" />
+        <rect class="mc-cloud" x="236" y="24" width="64" height="12" />
+        <rect class="mc-cloud" x="410" y="64" width="84" height="14" />
+
+        <!-- Edificios cúbicos al fondo -->
+        <g>
+          <!-- Edificio izquierdo -->
+          <rect class="mc-bldg-1" x="12" y="112" width="112" height="168" />
+          <rect class="mc-win-on"  x="26" y="128" width="14" height="16" />
+          <rect class="mc-win-off" x="50" y="128" width="14" height="16" />
+          <rect class="mc-win-on"  x="74" y="128" width="14" height="16" />
+          <rect class="mc-win-off" x="98" y="128" width="14" height="16" />
+          <rect class="mc-win-off" x="26" y="156" width="14" height="16" />
+          <rect class="mc-win-on"  x="50" y="156" width="14" height="16" />
+          <rect class="mc-win-off" x="74" y="156" width="14" height="16" />
+          <rect class="mc-win-on"  x="98" y="156" width="14" height="16" />
+          <rect class="mc-win-on"  x="26" y="184" width="14" height="16" />
+          <rect class="mc-win-off" x="50" y="184" width="14" height="16" />
+          <rect class="mc-win-on"  x="74" y="184" width="14" height="16" />
+          <rect class="mc-win-off" x="98" y="184" width="14" height="16" />
+
+          <!-- Edificio centro-izq -->
+          <rect class="mc-bldg-2" x="142" y="148" width="96" height="132" />
+          <rect class="mc-win-off" x="156" y="164" width="14" height="16" />
+          <rect class="mc-win-on"  x="182" y="164" width="14" height="16" />
+          <rect class="mc-win-off" x="208" y="164" width="14" height="16" />
+          <rect class="mc-win-on"  x="156" y="192" width="14" height="16" />
+          <rect class="mc-win-off" x="182" y="192" width="14" height="16" />
+          <rect class="mc-win-on"  x="208" y="192" width="14" height="16" />
+
+          <!-- Edificio centro-der -->
+          <rect class="mc-bldg-3" x="404" y="132" width="104" height="148" />
+          <rect class="mc-win-on"  x="418" y="148" width="14" height="16" />
+          <rect class="mc-win-off" x="444" y="148" width="14" height="16" />
+          <rect class="mc-win-on"  x="470" y="148" width="14" height="16" />
+          <rect class="mc-win-off" x="418" y="176" width="14" height="16" />
+          <rect class="mc-win-on"  x="444" y="176" width="14" height="16" />
+          <rect class="mc-win-off" x="470" y="176" width="14" height="16" />
+
+          <!-- Torre derecha -->
+          <rect class="mc-bldg-1" x="524" y="96" width="104" height="184" />
+          <rect class="mc-win-off" x="538" y="112" width="14" height="16" />
+          <rect class="mc-win-on"  x="564" y="112" width="14" height="16" />
+          <rect class="mc-win-off" x="590" y="112" width="14" height="16" />
+          <rect class="mc-win-on"  x="538" y="140" width="14" height="16" />
+          <rect class="mc-win-off" x="564" y="140" width="14" height="16" />
+          <rect class="mc-win-on"  x="590" y="140" width="14" height="16" />
+          <rect class="mc-win-off" x="538" y="168" width="14" height="16" />
+          <rect class="mc-win-on"  x="564" y="168" width="14" height="16" />
+          <rect class="mc-win-on"  x="590" y="168" width="14" height="16" />
+        </g>
+
+        <!-- Árboles cúbicos de roble -->
+        <g>
+          <rect class="mc-trunk"  x="116" y="232" width="14" height="48" />
+          <rect class="mc-leaf-1" x="96"  y="204" width="54" height="32" />
+          <rect class="mc-leaf-2" x="106" y="190" width="34" height="16" />
+
+          <rect class="mc-trunk"  x="510" y="232" width="14" height="48" />
+          <rect class="mc-leaf-1" x="490" y="204" width="54" height="32" />
+          <rect class="mc-leaf-2" x="500" y="190" width="34" height="16" />
+        </g>
+
+        <!-- Acera + Asfalto de Minecraft -->
+        <rect class="mc-sidewalk" x="0" y="276" width="640" height="16" />
+        <rect class="mc-road"     x="0" y="292" width="640" height="68" />
+        <rect class="mc-line"     x="24"  y="322" width="56" height="6" />
+        <rect class="mc-line"     x="128" y="322" width="56" height="6" />
+        <rect class="mc-line"     x="232" y="322" width="56" height="6" />
+        <rect class="mc-line"     x="336" y="322" width="56" height="6" />
+        <rect class="mc-line"     x="440" y="322" width="56" height="6" />
+        <rect class="mc-line"     x="544" y="322" width="56" height="6" />
+      </svg>
+
       <div class="stage-center">
         <div class="mast-arm"></div>
 
