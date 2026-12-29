@@ -4,6 +4,7 @@ body[data-vista="demos"] #compositor { display: none; }
 body[data-vista="demos"] #barra { border-bottom-color: var(--borde-suave); }
 
 #vista-demos {
+  width: 100%;
   max-width: 1120px;
   margin: 0 auto;
   padding: 16px 16px 32px;
@@ -465,6 +466,7 @@ body[data-vista="demos"] #barra { border-bottom-color: var(--borde-suave); }
   }
   .demo-detalle-acciones {
     flex-wrap: nowrap;
+    align-items: center;
     flex-shrink: 0;
     gap: 6px;
   }
@@ -498,6 +500,8 @@ body[data-vista="demos"] #barra { border-bottom-color: var(--borde-suave); }
     grid-template-columns: 1fr;
     display: flex;
     flex-direction: column;
+    align-items: stretch;
+    width: 100%;
     flex: 1;
     min-height: 0;
   }
@@ -508,12 +512,14 @@ body[data-vista="demos"] #barra { border-bottom-color: var(--borde-suave); }
     display: none;
   }
   .demo-layout[data-tab="notas"] .demo-notas-col {
+    width: 100%;
     overflow-y: auto;
     padding-bottom: 24px;
   }
   .demo-visor-caja {
     flex: 1;
     min-height: 0;
+    width: calc(100% + 20px);
     margin: 0 -10px;
     border-radius: 0;
     border-left: 0;
