@@ -56,7 +56,7 @@
   };
 
   const NOMBRE = 'Javier';
-  const VERSION = '2026.12.23-ea27fbd009';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
+  const VERSION = '2026.12.29-099da8971a';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
   const MAX_MENSAJES = 200;
   const MAX_BYTES = 25 * 1024 * 1024;
   const ES_REMOTO = location.hostname.endsWith('.github.io');
@@ -2362,7 +2362,7 @@
   // Doof lista las sesiones de agentes de terminal de la PC y lo que dejaron. Responderles pasa por la huella (tarjeta TIPO_RESPONDER): el agente tiene
   // permisos sobre la PC. El aviso de "terminó" y su respuesta llegan como un mensaje más de Doof por el chat, así que no hay nada que escuchar aparte.
   const REFRESCO_AGENTES_MS = 8000;
-  const A = { lista: null, falla: null, abierto: null, detalle: null, detalleFalla: null, leida: null, pregClave: null, pregSel: {} };
+  const A = { lista: null, falla: null, abierto: null, detalle: null, detalleFalla: null, leida: null, pregClave: null, pregSel: {}, cambiandoVisibilidad: false, falloVisibilidad: null };
 
   async function cargarAgentes() {
     try {
@@ -3109,7 +3109,9 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
       ? 'No encuentro la CLI de Antigravity (agy) en la PC.'
       : !proyectos.length
         ? 'No hay proyectos disponibles en la PC.'
-        : 'Antigravity trabaja en segundo plano en ese proyecto, te avisa por el chat al terminar y queda aquí para seguir hablándole.';
+        : A.lista.agy_terminal_visible
+          ? 'Antigravity abre su ventana de terminal en la PC para ese proyecto, te avisa por el chat al terminar y queda aquí para seguir hablándole.'
+          : 'Antigravity trabaja en segundo plano en ese proyecto, te avisa por el chat al terminar y queda aquí para seguir hablándole.';
   }
 
   async function pedirContactoAgente(boton) {
@@ -3580,6 +3582,47 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     wrap.appendChild(hilo);
   }
 
+  async function cambiarVisibilidadAgy(visible) {
+    A.cambiandoVisibilidad = true;
+    A.falloVisibilidad = null;
+    pintarAgentes();
+    try {
+      A.lista = await postJson('/agentes/visibilidad', { visible });
+      A.falla = null;
+      A.leida = new Date();
+    } catch (e) {
+      if (e.status === 401) return;
+      A.falloVisibilidad = textoDeFalla(e);
+    } finally {
+      A.cambiandoVisibilidad = false;
+    }
+    if (S.vista === 'agentes') pintarAgentes();
+  }
+
+  function nodoVisibilidadAgy(lista) {
+    const caja = elemento('div', 'usdt-modo agente-visibilidad');
+    const activo = !!lista.agy_terminal_visible;
+    const boton = elemento('button', 'usdt-interruptor' + (activo ? ' activo' : ''));
+    boton.type = 'button';
+    boton.id = 'agente-visibilidad-switch';
+    boton.setAttribute('role', 'switch');
+    boton.setAttribute('aria-checked', String(activo));
+    boton.disabled = !!A.cambiandoVisibilidad;
+    const texto = elemento('span', 'usdt-interruptor-texto');
+    texto.append(
+      elemento('b', '', 'Terminal de Antigravity en PC'),
+      elemento('small', '', A.cambiandoVisibilidad ? 'Un momento…' : activo ? 'Visible (abre ventana)' : 'Oculta (segundo plano)'),
+    );
+    boton.append(texto, elemento('i', 'usdt-palanca'));
+    boton.addEventListener('click', () => cambiarVisibilidadAgy(!activo));
+    caja.append(boton);
+    caja.append(elemento('p', 'casa-nota', activo
+      ? 'Al contactar o responder a Antigravity se abre su ventana de terminal en la PC.'
+      : 'Antigravity corre en segundo plano sin abrir ventana de terminal en la PC.'));
+    if (A.falloVisibilidad) caja.append(elemento('p', 'casa-nota usdt-error', 'No pude cambiar la visibilidad: ' + A.falloVisibilidad));
+    return caja;
+  }
+
   function pintarAgentes() {
     const caja = $('#agentes-contenido');
     caja.replaceChildren();
@@ -3591,9 +3634,11 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
       caja.appendChild(encabezadoCasa('', 'Preguntándole a la PC…'));
     } else if (!A.lista.sesiones.length) {
       caja.appendChild(encabezadoCasa('', 'No hay agentes abiertos', 'Cuando abras una sesión de Claude Code o Antigravity en la PC aparecerá aquí.'));
+      caja.appendChild(nodoVisibilidadAgy(A.lista));
     } else {
       const n = A.lista.trabajando;
       caja.appendChild(encabezadoCasa(n ? 'alerta' : 'bien', n ? `${n} trabajando` : 'Todos libres', n ? 'Te aviso por el chat cuando termine cada uno.' : 'Ninguno está ocupado ahora.'));
+      caja.appendChild(nodoVisibilidadAgy(A.lista));
       const lista = elemento('div', 'agentes-lista');
       for (const a of A.lista.sesiones) lista.appendChild(filaAgente(a));
       caja.appendChild(lista);
