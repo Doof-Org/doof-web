@@ -56,7 +56,7 @@
   };
 
   const NOMBRE = 'Javier';
-  const VERSION = '2026.12.29-e9336a2924';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
+  const VERSION = '2026.12.29-add1624617';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
   const MAX_MENSAJES = 200;
   const MAX_BYTES = 25 * 1024 * 1024;
   const ES_REMOTO = location.hostname.endsWith('.github.io');
@@ -2173,7 +2173,7 @@
     const hTxt = elemento('div', 'caz-hero-txt');
     const freqTxt = !caza?.frecuencia_horas ? 'Solo manual' : `Auto cada ${Math.round(caza.frecuencia_horas)} h`;
     const ey = elemento('div', 'caz-eyebrow' + (cazando ? ' running' : ''));
-    ey.append(elemento('i', 'caz-dot'), elemento('span', '', cazando ? 'Antigravity cazando en vivo…' : `Antigravity activo · ${freqTxt}`));
+    ey.append(elemento('i', 'caz-dot'), elemento('span', '', cazando ? 'Cazando ofertas en vivo…' : `Motor rápido + Antigravity · ${freqTxt}`));
     hTxt.append(
       ey,
       elemento('h3', 'caz-hero-title', `${caza?.nombre || 'Cazador'} · $${Math.round(caza?.precio_min || 0)}–$${Math.round(caza?.precio_max || 0)}`),
@@ -2183,6 +2183,9 @@
     else subPartes.push('Sin corridas todavía');
     if (caza?.score_alerta > 0) subPartes.push(`Avisa si score ≥ ${Number(caza.score_alerta).toFixed(1)}`);
     hTxt.append(elemento('p', 'caz-hero-sub', subPartes.join(' · ')));
+    if (caza?.resumen_corrida) {
+      hTxt.append(elemento('p', 'caz-hero-sub', caza.resumen_corrida));
+    }
 
     const bConf = elemento('button', 'caz-icon-btn', '⚙');
     bConf.type = 'button';
@@ -2197,9 +2200,10 @@
     hero.append(chips);
 
     const actions = elemento('div', 'caz-hero-actions');
-    const bCazar = elemento('button', 'caz-btn-primary caz-btn-full', cazando ? 'Cazando con Antigravity…' : 'Cazar ahora con Antigravity');
+    const bCazar = elemento('button', 'caz-btn-primary caz-btn-full', cazando ? 'Cazando ofertas…' : 'Cazar ofertas ahora');
     bCazar.type = 'button';
-    bCazar.disabled = cazando || !Inv.caz.agy_disponible;
+    const hayMotor = !!(Inv.caz.motor_rapido_disponible || Inv.caz.agy_disponible);
+    bCazar.disabled = cazando || !hayMotor;
     bCazar.addEventListener('click', dispararCazaAhora);
     const bAgregar = elemento('button', 'caz-btn-sec', '+ Agregar producto');
     bAgregar.type = 'button';
@@ -2210,8 +2214,8 @@
     actions.append(bCazar, bAgregar, bNueva);
     hero.append(actions);
 
-    if (!Inv.caz.agy_disponible) {
-      hero.append(elemento('p', 'casa-nota usdt-error', 'No se encontró la CLI de Antigravity (agy) en la PC.'));
+    if (!hayMotor) {
+      hero.append(elemento('p', 'casa-nota usdt-error', 'No hay motor disponible (ni OpenRouter ni CLI de Antigravity en la PC).'));
     }
     if (caza?.estado === 'error' && caza.ultimo_error) {
       hero.append(elemento('p', 'casa-nota usdt-error', 'Último error: ' + caza.ultimo_error));
@@ -2294,9 +2298,16 @@
       for (const d of visibles) lista.append(pintarTarjetaOferta(d));
       caja.append(lista);
     } else {
-      const msg = ofertas.length
-        ? 'No hay ofertas en este filtro. Prueba con «Todas».'
-        : 'Todavía no hay ofertas cazadas. Toca «Cazar ahora con Antigravity» para lanzar la primera búsqueda.';
+      let msg;
+      if (ofertas.length) {
+        msg = 'No hay ofertas en este filtro. Prueba con «Todas».';
+      } else if (caza?.ultima_corrida && caza?.resumen_corrida) {
+        msg = `Sin ofertas aprobadas en la última corrida (${caza.resumen_corrida}). Ajusta criterios o toca «Cazar ofertas ahora».`;
+      } else if (caza?.ultima_corrida) {
+        msg = `La última corrida no dejó ofertas aprobadas${descTot ? ` (${descTot} descartadas por tus criterios)` : ''}. Ajusta los criterios o vuelve a cazar.`;
+      } else {
+        msg = 'Todavía no hay ofertas cazadas. Toca «Cazar ofertas ahora» para lanzar la primera búsqueda.';
+      }
       caja.append(elemento('div', 'caz-vacio', msg));
     }
 
