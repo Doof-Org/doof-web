@@ -3,19 +3,19 @@
    servir de una copia vieja, y por ella viaja el token, y la app ya sabe mostrar "PC sin conexión" sola.
    El bloque de push queda listo para la fase 3 (avisos con la app cerrada). */
 
-const VERSION = 'doofapp-add1624617';
+const VERSION = 'doofapp-98bd97ab99';
 // Con mala señal el HTML no debe esperar a que el fetch falle solo: pasado este tiempo se abre la copia guardada.
 const ESPERA_RED_NAVEGACION_MS = 2500;
 const CASCARON = [
   './',
   'manifest.webmanifest',
-  'static/app.css?v=add1624617',
-  'static/app.js?v=add1624617',
-  'static/mini_doof.js?v=add1624617',
-  'static/radio.js?v=add1624617',
-  'static/radio.css?v=add1624617',
-  'static/demos.js?v=add1624617',
-  'static/demos.css?v=add1624617',
+  'static/app.css?v=98bd97ab99',
+  'static/app.js?v=98bd97ab99',
+  'static/mini_doof.js?v=98bd97ab99',
+  'static/radio.js?v=98bd97ab99',
+  'static/radio.css?v=98bd97ab99',
+  'static/demos.js?v=98bd97ab99',
+  'static/demos.css?v=98bd97ab99',
   'static/iconos/ojo.svg',
   'static/iconos/icono-192.png',
   'static/iconos/icono-512.png',
@@ -51,6 +51,27 @@ self.addEventListener('fetch', (evento) => {
   if (url.pathname.startsWith('/api/')) return;   // la API siempre va a la red
 
   if (pedido.mode === 'navigate') {
+    const raiz = new URL('./', self.location);
+    const esNavegacionApp =
+      pedido.destination !== 'iframe' &&
+      (url.pathname === raiz.pathname || url.pathname === raiz.pathname + 'index.html');
+
+    if (!esNavegacionApp) {
+      // Subpáginas o iframes (ej. static/demos/*.html): red primero y caché bajo su propia URL, nunca sobrescribir './'.
+      evento.respondWith(
+        fetch(pedido.url, { cache: 'no-cache', credentials: 'same-origin' })
+          .then((r) => {
+            if (r && r.ok) {
+              const copia = r.clone();
+              caches.open(VERSION).then((cache) => cache.put(pedido, copia));
+            }
+            return r;
+          })
+          .catch(() => caches.match(pedido).then((c) => c || caches.match(pedido, { ignoreSearch: true }) || Response.error()))
+      );
+      return;
+    }
+
     evento.respondWith(
       Promise.race([
         fetch(pedido.url, { cache: 'no-cache', credentials: 'same-origin' }).then((r) => {
