@@ -56,7 +56,7 @@
   };
 
   const NOMBRE = 'Javier';
-  const VERSION = '2026.12.29-98bd97ab99';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
+  const VERSION = '2026.12.30-9e66ec3cb3';       // al publicar (publicar_web.py) queda 'AAAA.MM.DD-<id>': se ve al pie del menú, para saber qué versión corre de verdad en el teléfono
   const MAX_MENSAJES = 200;
   const MAX_BYTES = 25 * 1024 * 1024;
   const ES_REMOTO = location.hostname.endsWith('.github.io');
@@ -2373,7 +2373,7 @@
   // Doof lista las sesiones de agentes de terminal de la PC y lo que dejaron. Responderles pasa por la huella (tarjeta TIPO_RESPONDER): el agente tiene
   // permisos sobre la PC. El aviso de "terminó" y su respuesta llegan como un mensaje más de Doof por el chat, así que no hay nada que escuchar aparte.
   const REFRESCO_AGENTES_MS = 8000;
-  const A = { lista: null, falla: null, abierto: null, detalle: null, detalleFalla: null, leida: null, pregClave: null, pregSel: {}, cambiandoVisibilidad: false, falloVisibilidad: null };
+  const A = { lista: null, falla: null, abierto: null, detalle: null, detalleFalla: null, leida: null, pregClave: null, pregSel: {}, cambiandoVisibilidad: false, falloVisibilidad: null, confirmarBorrar: null, confirmarBorrarTimer: 0, borrando: null };
 
   async function cargarAgentes() {
     try {
@@ -3155,11 +3155,86 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
 
   const etiquetaAgente = (tipo) => (tipo === 'antigravity' ? 'Antigravity' : tipo === 'claude_code' ? 'Claude Code' : '');
 
+  function esNombreGenericoAgente(nombre, proyecto) {
+    const n = String(nombre || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    if (!n) return true;
+    const p = String(proyecto || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const genericos = new Set(['antigravity', 'claude code', 'claude', 'agente']);
+    if (p) {
+      genericos.add(p);
+      genericos.add(`antigravity · ${p}`);
+      genericos.add(`antigravity (${p})`);
+      genericos.add(`claude · ${p}`);
+      genericos.add(`claude code · ${p}`);
+    }
+    return genericos.has(n);
+  }
+
+  function tituloAgente(a) {
+    const asunto = String(a && a.asunto || '').trim();
+    if (asunto) return asunto;
+    const nombre = String(a && a.nombre || '').trim();
+    const proyecto = String(a && a.proyecto || '').trim();
+    if (nombre && !esNombreGenericoAgente(nombre, proyecto)) return nombre;
+    return proyecto || etiquetaAgente(a && a.agente) || nombre || 'Agente';
+  }
+
   function metaAgente(a) {
-    const partes = [etiquetaAgente(a.agente), a.proyecto].filter(Boolean);
-    if (partes.length === 2 && partes[0] === partes[1]) partes.pop();
-    partes.push(`${a.estado === 'trabajando' ? 'trabajando desde' : 'libre desde'} ${a.hace}`);
+    const tituloLow = tituloAgente(a).trim().toLowerCase();
+    const partes = [];
+    const agregar = (val) => {
+      const limpio = String(val || '').trim();
+      if (!limpio) return;
+      const low = limpio.toLowerCase();
+      if (low === tituloLow || partes.some((x) => x.toLowerCase() === low)) return;
+      partes.push(limpio);
+    };
+    agregar(a.proyecto);
+    agregar(etiquetaAgente(a.agente));
+    if (a.hace) partes.push(`${a.estado === 'trabajando' ? 'trabajando' : 'libre'} ${a.hace}`);
     return partes.join(' · ');
+  }
+
+  function armarConfirmarBorrarAgente(id) {
+    clearTimeout(A.confirmarBorrarTimer);
+    A.confirmarBorrar = id;
+    A.confirmarBorrarTimer = setTimeout(() => {
+      if (A.confirmarBorrar === id) {
+        A.confirmarBorrar = null;
+        if (S.vista === 'agentes') pintarAgentes();
+      }
+    }, 3500);
+    if (S.vista === 'agentes') pintarAgentes();
+  }
+
+  async function borrarAgente(id) {
+    if (!id || A.borrando) return;
+    clearTimeout(A.confirmarBorrarTimer);
+    A.confirmarBorrar = null;
+    A.borrando = id;
+    if (S.vista === 'agentes') pintarAgentes();
+    try {
+      const resp = await api('/agentes/' + encodeURIComponent(id), { method: 'DELETE' });
+      if (resp && Array.isArray(resp.sesiones)) {
+        A.lista = resp;
+        A.leida = new Date();
+      } else if (A.lista && Array.isArray(A.lista.sesiones)) {
+        A.lista.sesiones = A.lista.sesiones.filter((s) => s.id !== id);
+      }
+      if (A.abierto === id) {
+        A.abierto = null;
+        A.detalle = null;
+        A.detalleFalla = null;
+      }
+      avisar('Conversación borrada');
+      guardarCache();
+    } catch (e) {
+      avisar('No pude borrarla: ' + (e.message || 'error'));
+    } finally {
+      A.borrando = null;
+      if (S.vista === 'agentes') pintarAgentes();
+      else if (S.vista === 'inicio') pintarEstadoCasa();
+    }
   }
 
   // ---------------------------------------------------------------- visor de archivos de agente
@@ -3334,17 +3409,38 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
     const clases = ['agente-fila'];
     if (a.estado === 'trabajando') clases.push('trabajando');
     else if (alertaTipo) clases.push('con-alerta', 'alerta-' + alertaTipo);
+    const wrap = elemento('div', 'agente-fila-wrap');
     const b = elemento('button', clases.join(' '));
     b.type = 'button';
     const texto = elemento('span', 'agente-texto');
-    texto.append(elemento('b', '', a.nombre), elemento('small', '', metaAgente(a)));
+    texto.append(elemento('b', '', tituloAgente(a)), elemento('small', '', metaAgente(a)));
     if (a.alerta && a.alerta.texto) {
       const chip = elemento('span', 'agente-alerta-chip' + (alertaTipo === 'capacidad' ? ' capacidad' : ''), a.alerta.texto);
       texto.append(chip);
     }
     b.append(elemento('i', 'agente-punto'), texto);
     b.addEventListener('click', () => { A.abierto = a.id; A.detalle = null; A.detalleFalla = null; pintarAgentes(); cargarAgentes(); });
-    return b;
+    wrap.appendChild(b);
+
+    if (a.estado !== 'trabajando') {
+      const confirmando = A.confirmarBorrar === a.id;
+      const borrando = A.borrando === a.id;
+      const borrar = elemento('button', 'agente-borrar' + (confirmando ? ' confirmar' : ''), borrando ? '…' : (confirmando ? 'Borrar' : '✕'));
+      borrar.type = 'button';
+      borrar.disabled = borrando;
+      borrar.setAttribute('aria-label', confirmando ? 'Confirmar borrar conversación' : 'Borrar conversación');
+      borrar.title = confirmando ? 'Toca otra vez para borrar' : 'Borrar conversación';
+      borrar.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (A.confirmarBorrar !== a.id) {
+          armarConfirmarBorrarAgente(a.id);
+          return;
+        }
+        borrarAgente(a.id);
+      });
+      wrap.appendChild(borrar);
+    }
+    return wrap;
   }
 
   function pintarDetalleAgente(caja) {
@@ -3357,6 +3453,21 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
       const tipo = etiquetaAgente(d.agente);
       if (tipo) chips.appendChild(elemento('span', 'agente-chip ' + (d.agente === 'antigravity' ? 'agy' : 'claude'), tipo));
       if (d.proyecto && d.proyecto !== tipo) chips.appendChild(elemento('span', 'agente-chip', d.proyecto));
+      if (d.estado !== 'trabajando') {
+        const confirmando = A.confirmarBorrar === d.id;
+        const borrando = A.borrando === d.id;
+        const btnBorrar = elemento('button', 'agente-borrar-detalle' + (confirmando ? ' confirmar' : ''), borrando ? 'Borrando…' : (confirmando ? '¿Confirmar?' : 'Borrar'));
+        btnBorrar.type = 'button';
+        btnBorrar.disabled = borrando;
+        btnBorrar.addEventListener('click', () => {
+          if (A.confirmarBorrar !== d.id) {
+            armarConfirmarBorrarAgente(d.id);
+            return;
+          }
+          borrarAgente(d.id);
+        });
+        chips.appendChild(btnBorrar);
+      }
       nav.appendChild(chips);
     }
     wrap.appendChild(nav);
@@ -3384,7 +3495,7 @@ sO.onchange=render;sD.onchange=render;bT.onclick=()=>{verArbol=!verArbol;render(
           ? 'Esperando respuesta'
           : 'Libre';
     estadoFila.append(elemento('i', 'agente-punto'), elemento('span', '', `${estadoEtiqueta} · ${d.hace}`));
-    cab.append(elemento('h2', 'agente-titulo', d.nombre), estadoFila);
+    cab.append(elemento('h2', 'agente-titulo', tituloAgente(d)), estadoFila);
     if (trabajando && d.actividad) {
       const act = elemento('div', 'agente-actividad');
       act.append(elemento('span', 'agente-actividad-etiqueta', 'Ahora'), elemento('span', 'agente-actividad-texto', d.actividad));
